@@ -2,23 +2,119 @@
   "explorer.confirmDragAndDrop": false,
   "explorer.confirmDelete": false,
   "security.workspace.trust.enabled": false,
+  "workbench.editorAssociations": {
+    "*.copilotmd": "vscode.markdown.preview.editor",
+    "*.md": "markdownEditor.customEditor"
+  },
+  "prettier.tabWidth": 4,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[python]": {
+    "editor.defaultFormatter": "ms-python.black-formatter"
+  },
   "editor.formatOnSave": true,
+  "editor.tokenColorCustomizations": {
+    "textMateRules": [
+      {
+        "scope": "punctuation.definition.list.begin.markdown",
+        "settings": {
+          "foreground": "#68bcc9"
+        }
+      }
+    ]
+  },
+  "[markdown]": {
+    "editor.fontSize": 16,
+    "editor.letterSpacing": 0.3,
+    "editor.fontFamily": "'Segoe UI', sans-serif",
+    "editor.wordWrap": "off",
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "editor.insertSpaces": true,
+    "editor.tabSize": 6,
+    "editor.lineNumbers": "off",
+    "editor.formatOnType": true,
+    "editor.cursorStyle": "line",
+    "editor.cursorBlinking": "smooth",
+    "editor.cursorWidth": 2,
+    "editor.lineHeight": 28
+  },
   "editor.minimap.enabled": false,
+  "editor.padding.top": 30,
+  "editor.padding.bottom": 30,
   "editor.semanticHighlighting.enabled": true,
   "explorer.compactFolders": false,
   "window.confirmBeforeClose": false,
   "window.titleBarStyle": "custom",
+  "explorer.decorations.badges": false,
+  "workbench.colorCustomizations": {
+    "editorError.foreground": "#00000000",
+    "editorWarning.foreground": "#00000000",
+    "editorInfo.foreground": "#00000000"
+  },
   "workbench.editor.showTabs": "single",
   "workbench.statusBar.visible": false,
+  "workbench.tree.indent": 8,
   "workbench.startupEditor": "none",
   "breadcrumbs.enabled": false,
   "git.decorations.enabled": false,
-  "prettier.tabWidth": 4,
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "[javascript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
-  "[python]": { "editor.defaultFormatter": "ms-python.black-formatter" },
-  "[sql]": { "editor.defaultFormatter": "inferrinizzard.prettier-sql-vscode" },
+  "github.copilot.nextEditSuggestions.enabled": true,
+  "[sql]": {
+    "editor.defaultFormatter": "inferrinizzard.prettier-sql-vscode"
+  },
+  "Prettier-SQL.SQLFlavourOverride": "transactsql",
+  "Prettier-SQL.tabSizeOverride": 4,
+  "settingsSync.ignoredExtensions": [
+    "ms-vscode-remote.vscode-remote-extensionpack",
+    "ms-vscode-remote.remote-containers",
+    "ms-vscode-remote.remote-ssh",
+    "ms-vscode-remote.remote-wsl",
+    "ms-vscode.remote-server",
+    "ms-vscode-remote.remote-ssh-edit",
+    "ms-vscode.remote-explorer",
+    "subframe7536.custom-ui-style"
+  ],
+  "window.customTitleBarVisibility": "never",
+  "chat.commandCenter.enabled": false,
+  "workbench.layoutControl.enabled": false,
+  "workbench.colorTheme": "GitHub Dark Default",
+  "window.commandCenter": false,
+  "accessibility.verbosity.terminal": false,
+  "terminal.integrated.profiles.osx": {
+    "bash": {
+      "path": "bash",
+      "args": ["-l"],
+      "icon": "terminal-bash"
+    },
+    "zsh": {
+      "path": "zsh",
+      "args": ["-l"]
+    },
+    "fish": {
+      "path": "fish",
+      "args": ["-l"]
+    },
+    "tmux": {
+      "path": "tmux",
+      "icon": "terminal-tmux"
+    },
+    "pwsh": {
+      "path": "pwsh",
+      "icon": "terminal-powershell"
+    }
+  },
   "terminal.integrated.defaultProfile.osx": "bash",
+  "accessibility.hideAccessibleView": true,
+  "terminal.external.osxExec": "bash",
+  "window.newWindowProfile": "Personal",
+  "terminal.external.linuxExec": "bash",
+  "workbench.panel.opensMaximized": "always",
+  "workbench.panel.alignment": "center",
+  "workbench.editor.limit.enabled": true,
+  "workbench.editor.limit.value": 1,
+  "workbench.editor.limit.perEditorGroup": true,
   "terminal.integrated.defaultProfile.linux": "bash",
   "terminal.integrated.defaultProfile.windows": "Git Bash"
 }
