@@ -9,6 +9,11 @@ None — MVP complete. Future work (new dot-directories, mechanisms the manifest
 ## Session log
 <!-- Newest first. Each entry: ### YYYY-MM-DD, then Done / Next / Blockers. -->
 
+### 2026-11-13 (fix 2)
+- Done: The `vscode` module had actually been seeded from VS Code's top-level "Default" profile, not the user's real "Personal" profile (VS Code supports multiple named settings profiles; the user confirmed "Personal" is the only one that matters — "Innovative" and "Agents" are stale). Replaced `modules/vscode/settings.json` and `modules/vscode/keybindings.json` with the real, deduplicated Personal profile content, keeping the two project-added terminal default-profile keys. Fixed `module.toml`: removed the wrong `GitHub.copilot` software entry (not installed/enabled in Personal) and added `redhat.vscode-xml` (actually installed, referenced by the `[xml]` formatter setting). `uv run --directory projects/dotfiles pytest` still passes (24 passed), no test changes needed. Logged in PLAN.md's Decision log.
+- Next: None new — MVP remains complete.
+- Blockers: None.
+
 ### 2026-11-13 (fix)
 - Done: Fixed `modules/vscode/settings.json` — it had been seeded during planning with an overly-trimmed ~21-key subset of the real machine's VS Code settings, which defeated the module's point of replacing Settings Sync. Replaced it with the real file's ~45 keys (still excluding the two network/host-identifying keys, `security.allowedUNCHosts` and `remote.SSH.remotePlatform`, which stay correctly excluded). `uv run --directory projects/dotfiles pytest` still passes (24 passed) with no test changes needed. Logged in PLAN.md's Decision log.
 - Next: None new — MVP remains complete.

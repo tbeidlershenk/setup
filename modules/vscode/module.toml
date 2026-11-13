@@ -35,11 +35,11 @@ linux = "code --install-extension ms-python.black-formatter"
 windows = "code --install-extension ms-python.black-formatter"
 
 [[software]]
-name = "GitHub.copilot"
-check = "code --list-extensions | grep -qx GitHub.copilot"
-macos = "code --install-extension GitHub.copilot"
-linux = "code --install-extension GitHub.copilot"
-windows = "code --install-extension GitHub.copilot"
+name = "redhat.vscode-xml"
+check = "code --list-extensions | grep -qx redhat.vscode-xml"
+macos = "code --install-extension redhat.vscode-xml"
+linux = "code --install-extension redhat.vscode-xml"
+windows = "code --install-extension redhat.vscode-xml"
 
 [[software]]
 name = "inferrinizzard.prettier-sql-vscode"

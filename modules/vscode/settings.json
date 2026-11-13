@@ -47,7 +47,8 @@
   "editor.semanticHighlighting.enabled": true,
   "explorer.compactFolders": false,
   "window.confirmBeforeClose": false,
-  "window.titleBarStyle": "custom",
+  "window.customTitleBarVisibility": "never",
+  "window.titleBarStyle": "native",
   "explorer.decorations.badges": false,
   "workbench.colorCustomizations": {
     "editorError.foreground": "#00000000",
@@ -73,48 +74,48 @@
     "ms-vscode-remote.remote-wsl",
     "ms-vscode.remote-server",
     "ms-vscode-remote.remote-ssh-edit",
-    "ms-vscode.remote-explorer",
-    "subframe7536.custom-ui-style"
+    "ms-vscode.remote-explorer"
   ],
-  "window.customTitleBarVisibility": "never",
+  "window.menuBarVisibility": "hidden",
   "chat.commandCenter.enabled": false,
   "workbench.layoutControl.enabled": false,
-  "workbench.colorTheme": "GitHub Dark Default",
   "window.commandCenter": false,
-  "accessibility.verbosity.terminal": false,
-  "terminal.integrated.profiles.osx": {
-    "bash": {
-      "path": "bash",
-      "args": ["-l"],
-      "icon": "terminal-bash"
-    },
-    "zsh": {
-      "path": "zsh",
-      "args": ["-l"]
-    },
-    "fish": {
-      "path": "fish",
-      "args": ["-l"]
-    },
-    "tmux": {
-      "path": "tmux",
-      "icon": "terminal-tmux"
-    },
-    "pwsh": {
-      "path": "pwsh",
-      "icon": "terminal-powershell"
-    }
+  "workbench.activityBar.location": "hidden",
+  "workbench.sideBar.location": "right",
+  "explorer.fileNesting.patterns": {
+    "*.ts": "${capture}.js",
+    "*.js": "${capture}.js.map, ${capture}.min.js, ${capture}.d.ts",
+    "*.jsx": "${capture}.js",
+    "*.tsx": "${capture}.ts",
+    "tsconfig.json": "tsconfig.*.json",
+    "package.json": "package-lock.json, yarn.lock, pnpm-lock.yaml, bun.lockb, bun.lock",
+    "*.sqlite": "${capture}.${extname}-*",
+    "*.db": "${capture}.${extname}-*",
+    "*.sqlite3": "${capture}.${extname}-*",
+    "*.db3": "${capture}.${extname}-*",
+    "*.sdb": "${capture}.${extname}-*",
+    "*.s3db": "${capture}.${extname}-*"
   },
+  "terminal.integrated.allowInUntrustedWorkspace": true,
   "terminal.integrated.defaultProfile.osx": "bash",
-  "accessibility.hideAccessibleView": true,
-  "terminal.external.osxExec": "bash",
-  "window.newWindowProfile": "Personal",
-  "terminal.external.linuxExec": "bash",
-  "workbench.panel.opensMaximized": "always",
-  "workbench.panel.alignment": "center",
-  "workbench.editor.limit.enabled": true,
-  "workbench.editor.limit.value": 1,
-  "workbench.editor.limit.perEditorGroup": true,
+  "chat.viewSessions.orientation": "stacked",
+  "github.copilot.enable": {
+    "*": false,
+    "plaintext": false,
+    "markdown": false,
+    "scminput": false
+  },
+  "[json]": {
+    "editor.defaultFormatter": "vscode.json-language-features"
+  },
+  "jupyter.askForKernelRestart": false,
+  "[xml]": {
+    "editor.defaultFormatter": "redhat.vscode-xml"
+  },
+  "terminal.integrated.enableMultiLinePasteWarning": "never",
+  "[html]": {
+    "editor.defaultFormatter": "vscode.html-language-features"
+  },
   "terminal.integrated.defaultProfile.linux": "bash",
   "terminal.integrated.defaultProfile.windows": "Git Bash"
 }
