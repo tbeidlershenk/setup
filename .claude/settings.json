@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python ../../tools/check_plan.py:*)",
+      "Bash(uv run ../../tools/check_plan.py:*)",
+      "Bash(uv run:*)",
+      "Bash(uv sync:*)",
+      "Bash(uv add:*)",
+      "Bash(uv remove:*)",
+      "Bash(uv lock:*)",
+      "Bash(uv init:*)",
+      "Bash(uv python:*)",
+      "Bash(python:*)",
+      "Bash(py ../../tools/check_plan.py:*)",
+      "Bash(py -m venv:*)",
+      "Bash(.venv/Scripts/python:*)",
+      "Bash(ls:*)",
+      "Bash(wc:*)",
+      "Bash(find:*)",
+      "Bash(test:*)",
+      "Bash(date:*)",
+      "Bash(mkdir:*)",
+      "Bash(cp:*)",
+      "Bash(mv:*)",
+      "Bash(touch:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(git add:*)"
+    ],
+    "deny": [
+      "Read(./**/.env)"
+    ]
+  }
+}

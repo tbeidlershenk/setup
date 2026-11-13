@@ -1,0 +1,189 @@
+# dotfiles
+
+Archetypes: config, tool
+
+## Problem
+Configuration for the terminal, editor, shell, git, and ssh is currently copy-pasted by hand (or missing entirely) across six+ machines: a home Ubuntu 24.04 server, a personal M1 Mac, two Windows PCs (one work, restricted to approved software), Linux VMs, and future Linux boxes. There's no single source of truth, no fast way to bring a new or wiped machine up to a known state, and no way to tell on a locked-down work machine exactly what's missing versus what's merely different. `projects/terminal-kit` already solved this for WezTerm/bash/readline/starship alone; it needs to become one generic system that covers everything, not just the terminal.
+
+"Done" for the MVP: one command brings any of the listed dotfiles up to date on any of the three OSes by copying files (never symlinking), one command reports exactly what approved/installable software is missing (with a manual-install pointer when the OS package manager can't be trusted or doesn't have it), and adding a brand-new dotfile/dot-directory requires adding a folder, not touching the installer's code.
+
+## Success criteria
+- [ ] A new dot-directory (e.g. a 10th module) can be added by creating `modules/<name>/module.toml` plus its files — no changes to `dotfiles.py` or the `dotfiles/` package are required for the common case (plain file copy, optionally varying by OS).
+- [ ] `apply` copies (never symlinks) every selected module's files to their real destinations on macOS, Linux, and Windows, creating parent directories as needed.
+- [ ] `doctor` reports, per module: which files are missing or differ from the repo (drift), and which required software is installed vs. missing — and for anything it can't or shouldn't auto-install (restricted/work machine, no reliable package-manager entry), it prints a manual-install pointer (URL or package name) instead of failing silently.
+- [ ] `install` installs missing required software through the current OS's package manager (brew / winget / apt) where a manifest entry exists for it, and never shells out to an unreviewed remote script.
+- [ ] All three command surfaces (`apply`, `install`, `doctor`) run unmodified on macOS, Linux, and Windows by dispatching on the detected OS, and tests exercise all three OS branches without touching the real `$HOME` (via a `DOTFILES_HOME` override).
+- [ ] Modules exist for: wezterm, bash, readline, starship, claude, vscode, ssh, git, vim — covering every dot-directory the user listed.
+- [ ] No real secret (the leaked GitHub token found in the current `~/.gitconfig` during planning, any SSH private key, any API key) is ever written into this repo.
+
+## Scope
+### Goals
+- A generic module system: one manifest format (`module.toml`) that declares files to copy (optionally with per-OS source and/or destination) and software the module needs (checked and, where possible, installed per-OS).
+- Three CLI commands: `apply` (copy files), `install` (install missing software), `doctor` (report file drift + software status, with manual-install pointers for anything restricted or unavailable).
+- Modules for all nine dot-directories the user asked for: wezterm (+ bundled Geist Mono font, merged in from `terminal-kit`), bash, readline, starship, `.claude` (global settings), `.vscode` (user settings/keybindings), `.ssh` (shareable config only), `.gitconfig` (+ fixing credential caching per OS), `.vim`.
+- A standard, declarative way to express "this needs software X" once per module, resolved to the right command on brew/winget/apt (or a manual pointer) — this *is* the "package manager standardization" the user asked about; it does not need its own module.
+- A convention for machine-specific differences that doesn't require installer code: text configs the target app itself parses (bash, ssh, git) get an `include`/`source` line baked into the tracked file, pointing at an untracked sibling (`~/.bashrc.local`, `~/.ssh/config.local`, `~/.gitconfig.local`) that `apply` never touches. `.claude/settings.json` uses Claude Code's own native `settings.local.json`.
+
+### Non-goals
+- Symlinks. Explicitly ruled out by the user; `apply` always copies.
+- A backup/rollback mechanism. Explicitly ruled out for MVP by the user. `doctor`'s drift report is the only safety net — it shows you a destination file differs from the repo *before* you overwrite it; nothing is snapshotted automatically. Recovering a file `apply` overwrote means using the OS's own backup (Time Machine, File History) or, for tracked files, the dotfiles repo's own git history — not a feature of this tool.
+- Auto-installing anything by piping a remote script into a shell (e.g. `curl | sh`). Where a package manager doesn't reliably have the software (e.g. Starship and WezTerm on stock Ubuntu apt repos), `doctor`/`install` print the official manual-install URL instead of running one.
+- Syncing SSH private keys, `known_hosts`, or `authorized_keys`. Only the shareable parts of `~/.ssh/config` (a `Host *` baseline) are managed; keys and host identities stay machine-local and out of git entirely.
+- Deep-merging JSON settings per machine. `.claude/settings.json` gets this for free via Claude Code's native `settings.local.json`; `.vscode/settings.json` has no equivalent, so purely machine-specific VS Code settings (e.g. one work network's `security.allowedUNCHosts` entry) are added by hand after `apply`, not tracked by this repo.
+- Translating VS Code keybindings per OS (`cmd` vs `ctrl`). Copied as-is; `cmd`-based bindings are simply inert on Windows/Linux.
+- Syncing full VS Code Settings Sync parity (profiles, UI state, every installed extension). Only settings.json, keybindings.json, and a short, explicitly-listed set of extensions implied by those settings are covered.
+- A `list`/`status` subcommand, `--dry-run`, or `--force` flags. Not asked for; `doctor` already gives a preview, and `apply` is cheap enough to just re-run.
+
+## External services & data
+None. Everything is local file copying and local OS package managers (brew/winget/apt) or printed manual-install URLs. No API keys, no network calls the tool makes itself, no caching needed.
+
+## Runtime & environments
+Runs on demand only, invoked by the user from a terminal: `uv run dotfiles.py apply|install|doctor [module ...]`. Targets, per the user's machine list:
+- Ubuntu 24.04 LTS home server → `linux` branch (apt, or manual pointer).
+- Personal M1 MacBook → `macos` branch (brew).
+- Two Windows PCs, one of them a locked-down work machine that only allows approved software → `windows` branch (winget); `doctor` must work correctly here since `install` may not be allowed to run at all on that machine, so every software entry needs a manual pointer as a fallback regardless of the winget/brew/apt command.
+- Linux VMs and future Linux boxes → same `linux` branch; no VM-specific behavior needed.
+No component is always-on or scheduled.
+
+## Security & secrets
+- No secrets are read, stored, or templated by this tool. The only "secret-shaped" thing it touches is `~/.gitconfig`, and the design actively removes a secret from it: the user's real `~/.gitconfig` currently has a plaintext GitHub token under `[user] token = ...` (found during planning). The module's tracked `gitconfig.*` files never contain identity or tokens — those live in the untracked, git-ignored `~/.gitconfig.local`, included via `[include] path = ~/.gitconfig.local`. First-time setup on each machine: move personal name/email into `~/.gitconfig.local` *before* running `apply` for the `git` module, and separately revoke/rotate the leaked token in GitHub settings — that cleanup is outside this tool's job.
+- `~/.ssh/config` sharing is scoped to non-sensitive `Host *` defaults (keepalive, `AddKeysToAgent`, compression). Private keys, `known_hosts`, and any `Host` block naming a real server/username are never read or written by this tool; they stay in the untracked `~/.ssh/config.local`.
+- Nothing here listens on a network port or accepts remote connections.
+
+## Stack
+- Python 3.11+, stdlib only (`argparse` for the CLI, `tomllib` for manifests, `shutil`/`pathlib` for file ops, `subprocess` for package-manager calls) — matches the hub's Python default and needs no runtime dependency.
+- `uv` for environment/dependency management per `PROFILE.md`; `pytest` as the only dev dependency (for the fake-`$HOME` test suite).
+- TOML for the module manifest format — readable, stdlib-parseable (read-only, which is all a manifest needs), and a natural fit for "declare files + software, no code."
+
+## Design
+```
+projects/dotfiles/
+  dotfiles.py              # CLI entry point: apply / install / doctor
+  dotfiles/
+    __init__.py
+    platform.py            # current_os() -> "macos"|"linux"|"windows"; package-manager dispatch
+    manifest.py            # loads modules/*/module.toml, resolves per-OS src/dest for the current OS
+    apply.py                # copy resolved files to their destinations
+    doctor.py               # file-drift report + software-status report
+    install.py              # runs the resolved per-OS install command for missing software
+  modules/
+    bash/module.toml, bashrc, bash_profile
+    readline/module.toml, inputrc
+    vim/module.toml, vimrc
+    starship/module.toml, starship.toml
+    wezterm/module.toml, wezterm.lua, appearance.lua, keys.lua, shell.lua, fonts/*.ttf, fonts/OFL.txt
+    claude/module.toml, settings.json
+    git/module.toml, gitconfig.macos, gitconfig.linux, gitconfig.windows
+    ssh/module.toml, config.macos, config.linux, config.windows
+    vscode/module.toml, settings.json, keybindings.json
+  tests/
+    conftest.py            # fake $HOME fixture (tmp_path + DOTFILES_HOME env var), never the real home
+    test_manifest.py, test_apply.py, test_doctor.py, test_install.py
+  pyproject.toml
+```
+
+**Module manifest (`module.toml`)** — the whole extension point. Example (`modules/wezterm/module.toml`):
+```toml
+id = "wezterm"
+description = "WezTerm terminal config"
+
+[[files]]
+src = "wezterm.lua"
+dest = "~/.config/wezterm/wezterm.lua"   # same on macOS/Linux/Windows
+
+[[dirs]]
+src = "fonts"
+dest = "~/.config/wezterm/fonts"          # copies every file in the directory
+
+[[software]]
+name = "WezTerm"
+check = "wezterm --version"
+macos = "brew install --cask wezterm"
+windows = "winget install wez.wezterm"
+manual_url = "https://wezfurlong.org/wezterm/installation.html"   # no reliable apt entry
+```
+A file (or software command) may instead be a per-OS table — `src.macos = "..."`, `dest.windows = "..."` — for cases where the *content* or the *destination path* genuinely differs by OS (used by `git`, `ssh`, and `vscode`). `[[software]]` entries without an entry for the current OS fall back to `manual_url`; `install` never runs a bare `curl | sh`.
+
+**`apply <module...>`** (default: all modules) resolves each file/dir for the current OS, creates parent directories, and copies bytes from the repo to the destination. Pure copy, so it's trivially idempotent — re-running produces the same bytes every time.
+
+**`doctor [module...]`**: for every resolved file, reports `ok` (bytes match the repo), `drift` (destination exists and differs — shown so you can look before the next `apply` clobbers it, since there's no backup), or `missing`. For every `[[software]]` entry, runs `check`; reports `installed` or `missing`, and for `missing` always prints the manual pointer alongside whatever OS install command would be used, so it's useful even on a machine where `install` isn't allowed to run anything.
+
+**`install [module...]`**: for every `missing` software entry, runs that OS's install command (or, with no entry for this OS, just prints the `manual_url` instead of guessing).
+
+**Machine-specific overrides** (the one feature that's genuinely cross-cutting, not per-module):
+- `bash`, `ssh`, `git` tracked files each source/include an untracked sibling (`~/.bashrc.local`, `~/.ssh/config.local`, `~/.gitconfig.local`) — baked into the file content itself, so `apply` needs no special-case code and the sibling file is never touched by this tool.
+- `.claude/settings.json` relies on Claude Code's own native `settings.local.json` merge.
+- Everything else (OS-level, not machine-level, variance: git's `autocrlf`/`credential.helper`, ssh's `UseKeychain`, vscode's settings destination) is handled by the manifest's per-OS `src`/`dest` tables above.
+
+## Interface
+`uv run --directory projects/dotfiles dotfiles.py <apply|install|doctor> [module ...]`. With no module names, all modules are selected. Example invocations:
+- `dotfiles.py doctor` — report file drift and software status for every module.
+- `dotfiles.py apply git ssh` — copy only the `git` and `ssh` modules' files to their real destinations.
+- `dotfiles.py install` — install every module's missing software via the current OS's package manager (or print a manual pointer).
+
+## Algorithm
+1. `platform.py` detects the current OS (`platform.system()` mapped to `macos`/`linux`/`windows`).
+2. `manifest.py` loads every `modules/*/module.toml` (or just the named ones), and for each `[[files]]`/`[[dirs]]`/`[[software]]` entry resolves the current-OS value: a per-OS table (`src.macos`, `dest.windows`, ...) wins when present, otherwise the plain key is used.
+3. `apply`: for each resolved file/dir, create destination parent directories and copy bytes from the repo (`shutil.copy2`/`copytree`-equivalent) — unconditional overwrite, no merge.
+4. `doctor`: for each resolved file, compare destination bytes to source bytes → `ok` / `drift` / `missing`. For each resolved software entry, run its `check` command and classify `installed`/`missing`.
+5. `install`: for each `missing` software entry, run the resolved per-OS install command via `subprocess.run`; if there's no entry for the current OS, print `manual_url` instead and skip `subprocess` entirely.
+
+## Output
+Plain text to stdout, one line per file/software entry, grouped by module, e.g. `wezterm: wezterm.lua ok`, `git: ~/.gitconfig drift (differs from repo)`, `starship: Starship missing — manual: https://...`. `doctor` ends with a one-line summary count (`N ok, N drift, N missing`). Exit code is non-zero if `doctor` finds anything other than `ok`/`installed`, so it's scriptable.
+
+## Install targets
+| Module | Destination (same on all 3 OSes unless noted) |
+|---|---|
+| bash | `~/.bashrc`, `~/.bash_profile` |
+| readline | `~/.inputrc` |
+| vim | `~/.vimrc` |
+| starship | `~/.config/starship.toml` |
+| wezterm | `~/.config/wezterm/{wezterm,appearance,keys,shell}.lua`, `~/.config/wezterm/fonts/*` |
+| claude | `~/.claude/settings.json` |
+| git | `~/.gitconfig` (content varies: `gitconfig.macos`/`.linux`/`.windows`) |
+| ssh | `~/.ssh/config` (content varies: `config.macos`/`.linux`/`.windows`) |
+| vscode | macOS: `~/Library/Application Support/Code/User/{settings,keybindings}.json`; Linux: `~/.config/Code/User/{...}`; Windows: `%APPDATA%/Code/User/{...}` |
+
+All copies, no symlinks, per the user's explicit requirement.
+
+## Idempotency
+`apply` is a pure, deterministic copy from a tracked source to a fixed destination — no prompts, no randomness, no merging — so running it twice in a row produces byte-identical results both times. Drift (a destination hand-edited directly, bypassing the repo) isn't *prevented*, only *detected*: `doctor` diffs destination bytes against the repo source and reports it, so the next `apply` won't silently clobber something the user forgot about.
+
+## Rollback
+None for MVP — explicitly out of scope per the user. `apply` overwrites the destination directly with no snapshot taken first. The only safety net is running `doctor` before `apply` on a machine you haven't applied to before, since it will show you that, e.g., the real `~/.gitconfig` differs from the repo's before that file gets overwritten. Recovery after an unwanted overwrite relies on the OS's own backups or, for files that were already tracked, `git log`/`git show` in this repo — not a feature this tool implements.
+
+## Machine-specific overrides
+Two different axes, two different mechanisms:
+- **OS-level** (every Mac should get it, every Windows box should get it): expressed in the manifest itself via per-OS `src`/`dest` tables (git's credential helper and `autocrlf`, ssh's `UseKeychain`, vscode's destination path).
+- **Machine-level** (this one server, this one work laptop): expressed as an untracked sibling file that the deployed config itself loads — `~/.bashrc.local`, `~/.ssh/config.local`, `~/.gitconfig.local` (via `[include]`), or Claude Code's native `~/.claude/settings.local.json`. `apply` never creates, reads, or overwrites these; they're the user's own, by convention, forever outside git.
+- VS Code has no native include mechanism for `settings.json`, so machine-only VS Code settings are a documented manual step (see Non-goals), not a mechanism this tool builds.
+
+## Milestones
+- [ ] M1: Walking skeleton — manifest + apply, three plain-copy modules
+  - Deliverable: `dotfiles.py apply` with `dotfiles/manifest.py` (TOML loader resolving per-OS `src`/`dest`, falling back to the plain key when there's no per-OS table) and `dotfiles/apply.py`. Three real modules with no per-OS variants: `bash` (bashrc + bash_profile ported from `terminal-kit`, trimmed of its `termkit`-specific comments), `readline` (inputrc, same port), `vim` (a new, minimal `.vimrc`: line numbers, syntax on, 2-space expandtab, incsearch/hlsearch, `nocompatible`). `DOTFILES_HOME` env var overrides the home directory the CLI resolves `~` against, so tests and this milestone's Verify never touch the real `$HOME`.
+  - Verify: `uv run --directory projects/dotfiles pytest` passes, plus `DOTFILES_HOME=$(mktemp -d) uv run --directory projects/dotfiles dotfiles.py apply bash readline vim` exits 0 and leaves `$DOTFILES_HOME/.bashrc`, `.bash_profile`, `.inputrc`, `.vimrc` byte-identical to their `modules/*/` sources.
+- [ ] M2: Doctor, per-OS variants, and the rest of the plain-copy modules
+  - Deliverable: `dotfiles/doctor.py` (file-drift + software-status reporting, OS detection in `dotfiles/platform.py`) and manifest support for per-OS `src`/`dest` tables and `[[dirs]]`. Modules: `starship`, `wezterm` (lua files + `fonts/` ported from `terminal-kit`, generic `[[dirs]]` entry for the font directory), `claude` (a portable subset of the real global `~/.claude/settings.json` — theme plus the relative, machine-independent permission-deny patterns only; the machine-specific absolute-path deny rules found on this Mac are dropped, documented as belonging in `~/.claude/settings.local.json` instead).
+  - Verify: `uv run --directory projects/dotfiles pytest` passes, including a test asserting `doctor` reports `missing` (not a crash) for a software `check` command that doesn't exist on the test machine, and reports `drift` when a destination file's bytes don't match the repo.
+- [ ] M3: Install, OS-varying content modules, and VS Code
+  - Deliverable: `dotfiles/install.py` (dispatches each missing software entry's OS-specific command via `subprocess`, or prints `manual_url` when there's no entry for the current OS — never a bare remote-script pipe). Modules: `git` (per-OS `gitconfig.macos/.linux/.windows`: shared `[pull]`/`[push]`/`[init]` baseline, OS-correct `core.autocrlf` and `credential.helper`, `[include] path = ~/.gitconfig.local` for identity — no token, no name/email tracked), `ssh` (per-OS `config.macos/.linux/.windows`: shared `Host *` keepalive/agent baseline, `UseKeychain yes` only in the macOS variant, `Include ~/.ssh/config.local` at the top), `vscode` (per-OS destination paths; `settings.json`/`keybindings.json` seeded from this machine's real files with the two network/host-identifying entries removed; `[[software]]` for the VS Code app itself plus the handful of extensions its own settings already imply — `esbenp.prettier-vscode`, `ms-python.black-formatter`, `GitHub.copilot`, `inferrinizzard.prettier-sql-vscode` — installed via `code --install-extension <id>`, the same command on every OS).
+  - Verify: `uv run --directory projects/dotfiles pytest` passes, including a test that mocks `subprocess.run` and asserts `install` picks the correct command string for each of macOS/Linux/Windows (patching the detected OS) for at least one software entry, and that a module with no entry for the current OS prints its `manual_url` instead of calling `subprocess.run` at all.
+
+## Risks & open questions
+- [resolved] Whether to merge `terminal-kit`'s wezterm/bash/readline/starship config as its own subsystem or split it into this project's generic module shape — resolved: split into four separate modules (`wezterm`, `bash`, `readline`, `starship`), each a plain TOML manifest + its real config files, so the module system stays uniform and the terminal-only pieces aren't special-cased.
+- [resolved] A real plaintext GitHub token was found in the current `~/.gitconfig` (`[user] token = ghp_...`) during planning — resolved: never read into or written by this repo; flagged to the user directly; the `git` module's design actively moves identity out of the tracked file and into `~/.gitconfig.local` so this can't recur. The user should rotate/revoke that token on GitHub; that's outside this project.
+- [non-blocking] `apt` package availability for WezTerm/Starship/VS Code varies by distro and release; the manifest's `linux` install command is best-effort, and `doctor`/`install` always have a `manual_url` fallback regardless, which matters most for the locked-down work machine anyway.
+- [non-blocking] VS Code's `code` CLI shim wasn't on `PATH` on the Mac this was planned on (VS Code.app is installed, but "Shell Command: Install 'code' command in PATH" hadn't been run) — `doctor`'s VS Code software check will report this accurately rather than assuming the CLI exists; worth running that VS Code command manually on each machine once.
+- [non-blocking] If a tenth dot-directory needs something the manifest shape can't express (e.g. a destination that depends on an installed app's version, or a merge instead of a copy), that's a `/new-feature` later, not an MVP blocker — the three existing mechanisms (plain copy, per-OS src/dest, app-native include files) cover everything the user listed today.
+
+## Decision log
+- 2026-11-13: Project named `dotfiles`; archetypes `config` (deploying files across machines is the core job) + `tool` (apply/install/doctor are on-demand CLI commands, needing Interface/Algorithm/Output).
+- 2026-11-13: Copy, never symlink — explicit user requirement.
+- 2026-11-13: No backup/rollback mechanism in MVP — explicit user requirement; `doctor`'s drift report is the stand-in safety net.
+- 2026-11-13: `terminal-kit`'s WezTerm/bash/readline/starship *config content* is ported in; its installer *architecture* (manifest/doctor/install Python code) is not reused — this project's module system is designed generically from the dot-directories actually requested (including non-terminal ones like `.vscode`, `.ssh`, `.claude`) rather than adapted from a terminal-only tool.
+- 2026-11-13: Module manifest format is TOML (`module.toml`), parsed with stdlib `tomllib` — no new dependency, and declarative enough that most new modules need zero Python code.
+- 2026-11-13: "Package manager standardization" (user's ask #7) is implemented as a cross-cutting manifest feature (`[[software]]`, resolved per-OS to brew/winget/apt or a `manual_url`), not a standalone module — nothing to apply/copy for "a package", only software to check/install.
+- 2026-11-13: `.ssh` module is scoped to a shareable `Host *` baseline in `~/.ssh/config` only. Private keys, `known_hosts`, and real `Host` entries (server names, usernames) are never read or written by this tool.
+- 2026-11-13: `.gitconfig` module never tracks identity (`user.name`/`user.email`) or any token; those move to untracked `~/.gitconfig.local` via `[include]`. This also fixes the user's git-credential-caching annoyance: the tracked file sets the correct native credential helper per OS (`osxkeychain` / Windows' bundled Git Credential Manager / `cache --timeout=86400` on Linux, chosen specifically because it needs no extra package install).
+- 2026-11-13: `.vscode` module seeds `settings.json`/`keybindings.json` from this planning machine's real files, with two network/host-identifying entries (`security.allowedUNCHosts`, `remote.SSH.remotePlatform`) removed since they name one specific work network and don't belong in a config meant to be identical across all machines.
+- 2026-11-13: `.claude` module seeds from this machine's real global `settings.json` but drops every absolute-path permission rule (they hardcode this machine's home directory/username and wouldn't be portable to, e.g., the work Windows PC); only the theme and the already-relative `.env` deny patterns are kept.

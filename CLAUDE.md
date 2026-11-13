@@ -1,0 +1,29 @@
+# dotfiles
+
+A generic, copy-not-symlink dotfiles manager: `apply` deploys config files, `install` installs missing required software, `doctor` reports what's missing or drifted — all driven by a per-module `module.toml` manifest, identical across macOS, Ubuntu/Linux, and Windows.
+
+## Stack
+Python 3.11+, stdlib only (`argparse`, `tomllib`, `shutil`, `pathlib`, `subprocess`). `uv` for environment management; `pytest` is the only dev dependency.
+
+## Commands
+- Setup: `uv sync` (run from the hub root: `uv sync --directory projects/dotfiles`)
+- Run: `uv run --directory projects/dotfiles dotfiles.py <apply|install|doctor> [module ...]`
+- Test / verify: `uv run --directory projects/dotfiles pytest`
+
+## Layout
+- `dotfiles.py` — CLI entry point.
+- `dotfiles/` — `platform.py` (OS detection + package-manager dispatch), `manifest.py` (TOML loader, per-OS resolution), `apply.py`, `doctor.py`, `install.py`.
+- `modules/<name>/module.toml` + its real config files — the extension point. Add a new dot-directory by adding a folder here; no code changes needed for a plain copy, optionally varying by OS.
+- `tests/` — fake-`$HOME` test suite via `DOTFILES_HOME`; never points at the real home directory.
+
+## Working protocol
+These rules apply to every session in this project.
+
+1. **Start:** Read `STATUS.md`, then `PLAN.md`. Tell the user the current state and name the next unchecked milestone.
+2. **One milestone at a time.** Work only on that milestone's Deliverable. Build it the simplest way that works, and don't add features, options, or dependencies the plan doesn't call for.
+3. **Verify before checking off.** Run the milestone's `Verify:` step and show the result. Check the box in `PLAN.md` only if it passes.
+4. **Pause after each milestone.** Update `STATUS.md`, summarize what changed, then stop and wait for the user's go-ahead before starting the next one.
+5. **No silent deviations.** If the plan needs to change, say so. Log the decision in `PLAN.md`'s Decision log and update the affected sections.
+6. **Blockers:** If a question blocks progress, add it to Risks & open questions as `[blocking]` and ask the user.
+7. **Secrets:** Never commit them. Add every new env var name to `.env.example`.
+8. **End of session:** Run `/wrap-up`.
