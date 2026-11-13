@@ -1,0 +1,15 @@
+# dotfiles: managed file (~/.gitconfig), deployed by `dotfiles.py apply`. Personal identity
+# (name/email) goes in ~/.gitconfig.local (untracked), loaded via the [include] below. Never
+# add identity or tokens to this file.
+[pull]
+	rebase = false
+[push]
+	autoSetupRemote = true
+[init]
+	defaultBranch = main
+[core]
+	autocrlf = input
+[credential]
+	helper = cache --timeout=86400
+[include]
+	path = ~/.gitconfig.local

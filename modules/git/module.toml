@@ -1,0 +1,8 @@
+id = "git"
+description = "Git config (shared baseline, per-OS autocrlf/credential helper)"
+
+[[files]]
+src.macos = "gitconfig.macos"
+src.linux = "gitconfig.linux"
+src.windows = "gitconfig.windows"
+dest = "~/.gitconfig"

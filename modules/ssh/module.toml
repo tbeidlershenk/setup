@@ -1,0 +1,8 @@
+id = "ssh"
+description = "SSH client config (shared Host * baseline, macOS UseKeychain)"
+
+[[files]]
+src.macos = "config.macos"
+src.linux = "config.linux"
+src.windows = "config.windows"
+dest = "~/.ssh/config"

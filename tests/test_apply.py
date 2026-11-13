@@ -2,8 +2,15 @@ import filecmp
 from pathlib import Path
 
 from dotfiles.apply import apply_modules
+from dotfiles.platform import current_os
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
+_OS = current_os()
+_VSCODE_DEST_DIR = {
+    "macos": "Library/Application Support/Code/User",
+    "linux": ".config/Code/User",
+    "windows": "AppData/Roaming/Code/User",
+}[_OS]
 
 EXPECTED = {
     ".bashrc": MODULES_DIR / "bash" / "bashrc",
@@ -22,6 +29,10 @@ for name in ("wezterm", "appearance", "keys", "shell"):
 for font_path in (MODULES_DIR / "wezterm" / "fonts").iterdir():
     if font_path.is_file():
         ALL_EXPECTED[f".config/wezterm/fonts/{font_path.name}"] = font_path
+ALL_EXPECTED[".gitconfig"] = MODULES_DIR / "git" / f"gitconfig.{_OS}"
+ALL_EXPECTED[".ssh/config"] = MODULES_DIR / "ssh" / f"config.{_OS}"
+ALL_EXPECTED[f"{_VSCODE_DEST_DIR}/settings.json"] = MODULES_DIR / "vscode" / "settings.json"
+ALL_EXPECTED[f"{_VSCODE_DEST_DIR}/keybindings.json"] = MODULES_DIR / "vscode" / "keybindings.json"
 
 
 def _assert_applied(fake_home, expected):

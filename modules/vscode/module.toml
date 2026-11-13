@@ -1,0 +1,49 @@
+id = "vscode"
+description = "VS Code user settings, keybindings, and extensions"
+
+[[files]]
+src = "settings.json"
+dest.macos = "~/Library/Application Support/Code/User/settings.json"
+dest.linux = "~/.config/Code/User/settings.json"
+dest.windows = "~/AppData/Roaming/Code/User/settings.json"
+
+[[files]]
+src = "keybindings.json"
+dest.macos = "~/Library/Application Support/Code/User/keybindings.json"
+dest.linux = "~/.config/Code/User/keybindings.json"
+dest.windows = "~/AppData/Roaming/Code/User/keybindings.json"
+
+[[software]]
+name = "VS Code"
+check = "code --version"
+macos = "brew install --cask visual-studio-code"
+windows = "winget install Microsoft.VisualStudioCode"
+manual_url = "https://code.visualstudio.com/download"
+
+[[software]]
+name = "esbenp.prettier-vscode"
+check = "code --list-extensions | grep -qx esbenp.prettier-vscode"
+macos = "code --install-extension esbenp.prettier-vscode"
+linux = "code --install-extension esbenp.prettier-vscode"
+windows = "code --install-extension esbenp.prettier-vscode"
+
+[[software]]
+name = "ms-python.black-formatter"
+check = "code --list-extensions | grep -qx ms-python.black-formatter"
+macos = "code --install-extension ms-python.black-formatter"
+linux = "code --install-extension ms-python.black-formatter"
+windows = "code --install-extension ms-python.black-formatter"
+
+[[software]]
+name = "GitHub.copilot"
+check = "code --list-extensions | grep -qx GitHub.copilot"
+macos = "code --install-extension GitHub.copilot"
+linux = "code --install-extension GitHub.copilot"
+windows = "code --install-extension GitHub.copilot"
+
+[[software]]
+name = "inferrinizzard.prettier-sql-vscode"
+check = "code --list-extensions | grep -qx inferrinizzard.prettier-sql-vscode"
+macos = "code --install-extension inferrinizzard.prettier-sql-vscode"
+linux = "code --install-extension inferrinizzard.prettier-sql-vscode"
+windows = "code --install-extension inferrinizzard.prettier-sql-vscode"

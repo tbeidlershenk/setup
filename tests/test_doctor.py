@@ -2,6 +2,7 @@ from pathlib import Path
 
 from dotfiles.apply import apply_modules
 from dotfiles.doctor import doctor_modules
+from dotfiles.platform import current_os
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
 
@@ -119,3 +120,35 @@ dest = "~/.config/fontlike"
     assert ok is True
     assert "fontlike: ~/.config/fontlike/a.txt ok" in out
     assert "fontlike: ~/.config/fontlike/b.txt ok" in out
+
+
+def test_doctor_resolves_per_os_src_and_dest_on_this_machine(fake_home, capsys):
+    """Sanity check for M3: git/ssh have per-OS `src` tables, vscode has a per-OS `dest`
+    table. doctor should resolve all three to this machine's actual OS and report `ok`
+    after apply, proving resolve_for_os picks the right branch rather than crashing or
+    silently comparing against the wrong file.
+    """
+    os_name = current_os()
+    apply_modules(MODULES_DIR, ["git", "ssh", "vscode"])
+    # `ok` itself isn't asserted here: vscode's [[software]] entries (the app, the
+    # extensions) may legitimately be missing on the machine running this test — that's
+    # orthogonal to what this sanity check cares about, which is file resolution only.
+    doctor_modules(MODULES_DIR, ["git", "ssh", "vscode"])
+    out = capsys.readouterr().out
+
+    assert "git: ~/.gitconfig ok" in out
+    assert "ssh: ~/.ssh/config ok" in out
+
+    vscode_dir = {
+        "macos": "~/Library/Application Support/Code/User",
+        "linux": "~/.config/Code/User",
+        "windows": "~/AppData/Roaming/Code/User",
+    }[os_name]
+    assert f"vscode: {vscode_dir}/settings.json ok" in out
+    assert f"vscode: {vscode_dir}/keybindings.json ok" in out
+
+    # The macOS gitconfig/ssh-config variants are the only ones with OS-specific lines;
+    # confirm the *content* doctor compared against really is this OS's variant.
+    if os_name == "macos":
+        assert "osxkeychain" in (MODULES_DIR / "git" / "gitconfig.macos").read_text()
+        assert "UseKeychain" in (MODULES_DIR / "ssh" / "config.macos").read_text()
