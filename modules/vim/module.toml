@@ -1,0 +1,6 @@
+id = "vim"
+description = "minimal vim config (.vimrc)"
+
+[[files]]
+src = "vimrc"
+dest = "~/.vimrc"

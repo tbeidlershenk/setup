@@ -1,0 +1,7 @@
+" dotfiles: managed file (~/.vimrc), deployed by `dotfiles.py apply`.
+set nocompatible
+set number
+syntax on
+set expandtab shiftwidth=2 tabstop=2
+set incsearch hlsearch
+set ignorecase smartcase

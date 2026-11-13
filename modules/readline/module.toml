@@ -1,0 +1,6 @@
+id = "readline"
+description = "readline config (.inputrc)"
+
+[[files]]
+src = "inputrc"
+dest = "~/.inputrc"

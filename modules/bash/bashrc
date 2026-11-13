@@ -1,0 +1,127 @@
+# dotfiles: managed file (~/.bashrc), deployed by `dotfiles.py apply`.
+# Edit it in the repo. Per-machine settings go in ~/.bashrc.local (untracked), loaded last.
+# Keep this file bash 3.2-compatible (macOS /bin/bash): no associative arrays, ${var,,}, or mapfile.
+
+# Interactive shells only.
+case $- in
+  *i*) ;;
+  *) return ;;
+esac
+
+# --- History ---------------------------------------------------------------
+HISTSIZE=50000
+HISTFILESIZE=100000
+HISTCONTROL=ignoreboth:erasedups
+HISTTIMEFORMAT='%F %T  '
+shopt -s histappend cmdhist
+# Write each command to the history file as it runs, so tabs share history.
+case ";${PROMPT_COMMAND:-};" in
+  *";history -a;"*) ;;
+  *) PROMPT_COMMAND="history -a${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ;;
+esac
+
+# --- Shell options ---------------------------------------------------------
+shopt -s checkwinsize
+shopt -s cdspell
+shopt -s globstar 2>/dev/null   # bash 4+
+shopt -s autocd 2>/dev/null     # bash 4+
+
+# --- PATH ------------------------------------------------------------------
+path_prepend() {
+  case ":$PATH:" in
+    *":$1:"*) ;;
+    *) [ -d "$1" ] && PATH="$1:$PATH" ;;
+  esac
+}
+
+# --- Per-OS ----------------------------------------------------------------
+case "$OSTYPE" in
+  msys* | cygwin*)
+    alias ls='ls --color=auto'
+    alias open='start ""'
+    ;;
+  darwin*)
+    for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+      if [ -x "$brew" ]; then
+        eval "$("$brew" shellenv)"
+        break
+      fi
+    done
+    unset brew
+    export BASH_SILENCE_DEPRECATION_WARNING=1
+    export CLICOLOR=1
+    alias ls='ls -G'
+    ;;
+  linux*)
+    alias ls='ls --color=auto'
+    alias open='xdg-open'
+    ;;
+esac
+
+path_prepend "$HOME/bin"
+path_prepend "$HOME/.local/bin"
+export PATH
+
+export EDITOR="${EDITOR:-vim}"
+export VISUAL="${VISUAL:-$EDITOR}"
+
+# --- Aliases ---------------------------------------------------------------
+alias ll='ls -lAh'
+alias la='ls -A'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias grep='grep --color=auto'
+alias g='git'
+alias gs='git status -sb'
+alias gd='git diff'
+alias gl='git log --oneline --graph --decorate -20'
+
+# --- Completion ------------------------------------------------------------
+if ! shopt -oq posix; then
+  for f in \
+    /usr/share/bash-completion/bash_completion \
+    /etc/bash_completion \
+    "${HOMEBREW_PREFIX:-/nonexistent}/etc/profile.d/bash_completion.sh" \
+    "${HOMEBREW_PREFIX:-/nonexistent}/etc/bash_completion"; do
+    if [ -r "$f" ]; then
+      . "$f"
+      break
+    fi
+  done
+  # Git completion, when the general package above did not provide it.
+  if ! complete -p git >/dev/null 2>&1; then
+    for f in \
+      /mingw64/share/git/completion/git-completion.bash \
+      /usr/share/bash-completion/completions/git \
+      /Library/Developer/CommandLineTools/usr/share/git-core/git-completion.bash \
+      /Applications/Xcode.app/Contents/Developer/usr/share/git-core/git-completion.bash; do
+      if [ -r "$f" ]; then
+        . "$f"
+        break
+      fi
+    done
+  fi
+  unset f
+  if type __git_complete >/dev/null 2>&1; then
+    __git_complete g __git_main
+  fi
+fi
+
+# --- Prompt ----------------------------------------------------------------
+# The real login name for the prompt: $USER on macOS/Linux, $USERNAME in Git Bash.
+DOTFILES_USER="${USER:-${USERNAME:-}}"
+[ -n "$DOTFILES_USER" ] || DOTFILES_USER="$(id -un 2>/dev/null)"
+export DOTFILES_USER
+
+# Starship when installed (`uv run dotfiles.py doctor` prints the install command);
+# otherwise a plain prompt so the shell still starts cleanly.
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init bash)"
+else
+  PS1='\[\e[34m\]\w\[\e[0m\]\n\[\e[35m\]\$\[\e[0m\] '
+fi
+
+# --- Per-machine overrides -------------------------------------------------
+if [ -f "$HOME/.bashrc.local" ]; then
+  . "$HOME/.bashrc.local"
+fi

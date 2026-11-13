@@ -1,0 +1,10 @@
+id = "bash"
+description = "bash shell config (bashrc + bash_profile)"
+
+[[files]]
+src = "bashrc"
+dest = "~/.bashrc"
+
+[[files]]
+src = "bash_profile"
+dest = "~/.bash_profile"
