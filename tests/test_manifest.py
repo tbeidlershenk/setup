@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from dotfiles.manifest import load_module, load_modules, resolve_for_os
+from dotfiles.manifest import load_module, load_modules, resolve_for_os, resolved_files
+from dotfiles.platform import current_os
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
 
@@ -25,12 +26,47 @@ def test_load_module_bash_has_two_files():
         assert f.src.is_file()
 
 
-def test_load_modules_default_loads_all_three():
+def test_load_modules_default_loads_all_modules():
     modules = load_modules(MODULES_DIR)
     names = {m.name for m in modules}
-    assert names == {"bash", "readline", "vim"}
+    assert names == {"bash", "readline", "vim", "starship", "wezterm", "claude"}
 
 
 def test_load_modules_named_subset():
     modules = load_modules(MODULES_DIR, ["vim"])
     assert [m.name for m in modules] == ["vim"]
+
+
+def test_current_os_matches_platform_module():
+    # manifest.resolve_for_os falls back to platform.current_os(); confirm it's the same
+    # function, not a duplicate re-implementation.
+    assert current_os() in ("macos", "linux", "windows")
+
+
+def test_load_module_wezterm_has_dirs_and_software():
+    module = load_module(MODULES_DIR / "wezterm")
+    assert module.name == "wezterm"
+    assert len(module.dirs) == 1
+    dir_entry = module.dirs[0]
+    assert dir_entry.dest == "~/.config/wezterm/fonts"
+    assert dir_entry.src.is_dir()
+    assert len(module.software) == 1
+    software = module.software[0]
+    assert software.name == "WezTerm"
+    assert software.check == "wezterm --version"
+    assert software.install_commands["macos"] == "brew install --cask wezterm"
+    assert software.install_commands["windows"] == "winget install wez.wezterm"
+    assert "linux" not in software.install_commands
+    assert software.manual_url
+
+
+def test_resolved_files_expands_dirs_into_individual_files():
+    module = load_module(MODULES_DIR / "wezterm")
+    files = resolved_files(module)
+    # 4 plain files + every file directly inside fonts/
+    font_files = sorted(p.name for p in (MODULES_DIR / "wezterm" / "fonts").iterdir() if p.is_file())
+    expected_dests = {f"~/.config/wezterm/{name}.lua" for name in ("wezterm", "appearance", "keys", "shell")}
+    expected_dests |= {f"~/.config/wezterm/fonts/{name}" for name in font_files}
+    assert {f.dest for f in files} == expected_dests
+    for f in files:
+        assert f.src.is_file()

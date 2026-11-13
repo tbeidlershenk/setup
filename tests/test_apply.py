@@ -12,22 +12,48 @@ EXPECTED = {
     ".vimrc": MODULES_DIR / "vim" / "vimrc",
 }
 
+# Every module's files, including the M2 modules (per-OS-free plain copies) and wezterm's
+# [[dirs]] font directory, for the "apply with no module names" test.
+ALL_EXPECTED = dict(EXPECTED)
+ALL_EXPECTED[".config/starship.toml"] = MODULES_DIR / "starship" / "starship.toml"
+ALL_EXPECTED[".claude/settings.json"] = MODULES_DIR / "claude" / "settings.json"
+for name in ("wezterm", "appearance", "keys", "shell"):
+    ALL_EXPECTED[f".config/wezterm/{name}.lua"] = MODULES_DIR / "wezterm" / f"{name}.lua"
+for font_path in (MODULES_DIR / "wezterm" / "fonts").iterdir():
+    if font_path.is_file():
+        ALL_EXPECTED[f".config/wezterm/fonts/{font_path.name}"] = font_path
 
-def _assert_all_applied(fake_home):
-    for dest_name, src_path in EXPECTED.items():
+
+def _assert_applied(fake_home, expected):
+    for dest_name, src_path in expected.items():
         dest_path = fake_home / dest_name
         assert dest_path.is_file(), f"{dest_path} was not created"
         assert filecmp.cmp(dest_path, src_path, shallow=False), f"{dest_path} differs from {src_path}"
 
 
+def _assert_all_applied(fake_home):
+    _assert_applied(fake_home, EXPECTED)
+
+
 def test_apply_default_applies_all_modules(fake_home):
     apply_modules(MODULES_DIR)
-    _assert_all_applied(fake_home)
+    _assert_applied(fake_home, ALL_EXPECTED)
 
 
 def test_apply_named_modules(fake_home):
     apply_modules(MODULES_DIR, ["bash", "readline", "vim"])
     _assert_all_applied(fake_home)
+
+
+def test_apply_wezterm_copies_dir_entry_fonts(fake_home):
+    apply_modules(MODULES_DIR, ["wezterm"])
+    fonts_dir = MODULES_DIR / "wezterm" / "fonts"
+    font_names = [p.name for p in fonts_dir.iterdir() if p.is_file()]
+    assert font_names  # sanity: there are font files to copy
+    for name in font_names:
+        dest_path = fake_home / ".config" / "wezterm" / "fonts" / name
+        assert dest_path.is_file()
+        assert filecmp.cmp(dest_path, fonts_dir / name, shallow=False)
 
 
 def test_apply_creates_parent_directories(fake_home, monkeypatch):

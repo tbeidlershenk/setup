@@ -3,7 +3,7 @@ import os
 import shutil
 from pathlib import Path
 
-from dotfiles.manifest import load_modules
+from dotfiles.manifest import load_modules, resolved_files
 
 
 def resolve_home() -> Path:
@@ -23,7 +23,7 @@ def resolve_dest(dest: str, home: Path) -> Path:
 def apply_modules(modules_dir: Path, names: list[str] | None = None) -> None:
     home = resolve_home()
     for module in load_modules(modules_dir, names):
-        for file_entry in module.files:
+        for file_entry in resolved_files(module):
             dest_path = resolve_dest(file_entry.dest, home)
             dest_path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(file_entry.src, dest_path)

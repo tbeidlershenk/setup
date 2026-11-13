@@ -1,0 +1,6 @@
+id = "claude"
+description = "Claude Code global settings (portable subset)"
+
+[[files]]
+src = "settings.json"
+dest = "~/.claude/settings.json"

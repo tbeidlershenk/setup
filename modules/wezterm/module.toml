@@ -1,0 +1,29 @@
+id = "wezterm"
+description = "WezTerm terminal config"
+
+[[files]]
+src = "wezterm.lua"
+dest = "~/.config/wezterm/wezterm.lua"
+
+[[files]]
+src = "appearance.lua"
+dest = "~/.config/wezterm/appearance.lua"
+
+[[files]]
+src = "keys.lua"
+dest = "~/.config/wezterm/keys.lua"
+
+[[files]]
+src = "shell.lua"
+dest = "~/.config/wezterm/shell.lua"
+
+[[dirs]]
+src = "fonts"
+dest = "~/.config/wezterm/fonts"
+
+[[software]]
+name = "WezTerm"
+check = "wezterm --version"
+macos = "brew install --cask wezterm"
+windows = "winget install wez.wezterm"
+manual_url = "https://wezfurlong.org/wezterm/installation.html"

@@ -1,0 +1,70 @@
+# dotfiles: managed file (~/.config/starship.toml), deployed by `dotfiles.py apply`.
+# One prompt on every OS. Plain ASCII only (no icons or emoji), so it renders the same in any
+# font and any terminal. Every symbol Starship would otherwise default to a non-ASCII glyph
+# is set explicitly below.
+"$schema" = 'https://starship.rs/config-schema.json'
+
+add_newline = true
+command_timeout = 1000
+
+format = """
+${env_var.DOTFILES_USER}$hostname$directory$git_branch$git_state$git_status$python$cmd_duration
+$character"""
+
+# The real login name, always shown. Not $username: in an elevated shell on Windows, Starship
+# replaces the name with the word "Administrator". bashrc exports DOTFILES_USER on every OS.
+[env_var.DOTFILES_USER]
+format = "[$env_value]($style) "
+style = "bold yellow"
+
+# The hostname only shows over SSH.
+[hostname]
+format = "at [$hostname]($style) "
+ssh_symbol = ""
+style = "bold yellow"
+
+[directory]
+format = "in [$path]($style)[$read_only]($read_only_style) "
+style = "bold blue"
+truncation_length = 4
+truncation_symbol = ".../"
+truncate_to_repo = false
+read_only = " [ro]"
+
+[git_branch]
+format = "on [$branch]($style) "
+style = "bold green"
+
+[git_state]
+format = '\([$state( $progress_current/$progress_total)]($style)\) '
+
+[git_status]
+format = '([\[$all_status$ahead_behind\]]($style) )'
+style = "bold red"
+ahead = "^${count}"
+behind = "v${count}"
+diverged = "^${ahead_count}v${behind_count}"
+up_to_date = ""
+conflicted = "="
+untracked = "?"
+stashed = "$"
+modified = "!"
+staged = "+"
+renamed = "r"
+deleted = "x"
+typechanged = "t"
+
+[python]
+format = '[py ${version}( \($virtualenv\))]($style) '
+version_format = '${raw}'
+style = "yellow"
+
+[cmd_duration]
+min_time = 2000
+format = "[took $duration]($style) "
+style = "dimmed white"
+
+[character]
+success_symbol = "[>](bold purple)"
+error_symbol = "[>](bold red)"
+vimcmd_symbol = "[<](bold green)"

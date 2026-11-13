@@ -6,19 +6,13 @@ on every OS) or a table with per-OS keys, e.g. `src.macos = "..."`,
 wins. M1 only has modules with plain strings; the per-OS table support is
 written generically now since M2 needs it for `[[dirs]]`/other modules.
 """
-import sys
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
+from dotfiles.platform import current_os
 
-def current_os() -> str:
-    """Detect the current OS as "macos", "linux", or "windows"."""
-    if sys.platform == "darwin":
-        return "macos"
-    if sys.platform.startswith("win"):
-        return "windows"
-    return "linux"
+_OS_NAMES = ("macos", "linux", "windows")
 
 
 def resolve_for_os(value: str | dict, os_name: str | None = None) -> str:
@@ -35,9 +29,25 @@ class FileEntry:
 
 
 @dataclass
+class DirEntry:
+    src: Path  # absolute path to the source directory, inside the module's directory
+    dest: str  # destination directory path string, may start with "~"
+
+
+@dataclass
+class SoftwareEntry:
+    name: str
+    check: str  # shell command string; "installed" if it exits 0
+    install_commands: dict[str, str] = field(default_factory=dict)  # os_name -> install command
+    manual_url: str | None = None
+
+
+@dataclass
 class Module:
     name: str
     files: list[FileEntry]
+    dirs: list[DirEntry] = field(default_factory=list)
+    software: list[SoftwareEntry] = field(default_factory=list)
 
 
 def load_module(module_dir: Path) -> Module:
@@ -51,7 +61,36 @@ def load_module(module_dir: Path) -> Module:
         )
         for entry in data.get("files", [])
     ]
-    return Module(name=module_dir.name, files=files)
+    dirs = [
+        DirEntry(
+            src=module_dir / resolve_for_os(entry["src"]),
+            dest=resolve_for_os(entry["dest"]),
+        )
+        for entry in data.get("dirs", [])
+    ]
+    software = [
+        SoftwareEntry(
+            name=entry["name"],
+            check=entry["check"],
+            install_commands={os_name: entry[os_name] for os_name in _OS_NAMES if os_name in entry},
+            manual_url=entry.get("manual_url"),
+        )
+        for entry in data.get("software", [])
+    ]
+    return Module(name=module_dir.name, files=files, dirs=dirs, software=software)
+
+
+def resolved_files(module: Module) -> list[FileEntry]:
+    """Flat list of (src, dest) file pairs for a module, covering both `[[files]]` and
+    `[[dirs]]` entries — each dir entry expands to one FileEntry per file directly inside
+    it (non-recursive). Shared by apply.py and doctor.py so the expansion isn't duplicated.
+    """
+    entries = list(module.files)
+    for dir_entry in module.dirs:
+        for child in sorted(dir_entry.src.iterdir()):
+            if child.is_file():
+                entries.append(FileEntry(src=child, dest=f"{dir_entry.dest}/{child.name}"))
+    return entries
 
 
 def load_modules(modules_dir: Path, names: list[str] | None = None) -> list[Module]:
