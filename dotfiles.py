@@ -1,4 +1,9 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# Not `env python3`: on Windows that resolves to the Microsoft Store alias stub ("Python was
+# not found"). The py launcher ignores this line and uses the installed Python instead.
+# /// script
+# requires-python = ">=3.11"
+# ///
 """dotfiles: CLI entry point.
 
 Usage: dotfiles.py <apply|install|doctor> [module ...]
