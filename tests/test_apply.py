@@ -24,6 +24,7 @@ EXPECTED = {
 ALL_EXPECTED = dict(EXPECTED)
 ALL_EXPECTED[".config/starship.toml"] = MODULES_DIR / "starship" / "starship.toml"
 ALL_EXPECTED[".claude/settings.json"] = MODULES_DIR / "claude" / "settings.json"
+ALL_EXPECTED[".claude/CLAUDE.md"] = MODULES_DIR / "claude" / "CLAUDE.md"
 for name in ("wezterm", "appearance", "keys", "shell"):
     ALL_EXPECTED[f".config/wezterm/{name}.lua"] = MODULES_DIR / "wezterm" / f"{name}.lua"
 for font_path in (MODULES_DIR / "wezterm" / "fonts").iterdir():

@@ -9,6 +9,11 @@ None — MVP complete. Future work (new dot-directories, mechanisms the manifest
 ## Session log
 <!-- Newest first. Each entry: ### YYYY-MM-DD, then Done / Next / Blockers. -->
 
+### 2026-11-17 (fix 2)
+- Done: The `claude` module only shipped `settings.json`; added a starter global memory file `modules/claude/CLAUDE.md` (generic template — About me, Communication, Coding style, Tooling & environment, Always, Never — with example bullets, no personal data) deployed to `~/.claude/CLAUDE.md` via a new `[[files]]` entry in `modules/claude/module.toml`. The user will hand-edit it. Added it to `ALL_EXPECTED` in `tests/test_apply.py`. `pytest`: 25 passed. `DOTFILES_HOME`-scoped `apply claude` placed `.claude/CLAUDE.md` and `.claude/settings.json` in the fake home.
+- Next: User edits `modules/claude/CLAUDE.md` with their own context.
+- Blockers: None.
+
 ### 2026-11-17 (fix)
 - Done: Fixed `dotfiles.py apply` crashing on Windows with `FileNotFoundError: [WinError 3] The system cannot find the path specified` from `shutil.copy2`. Cause: the real home had dangling symlinks (`~/.bashrc`, `~/.bash_profile`, `~/.inputrc`, `~/.config/starship.toml`, `~/.config/wezterm/*`) left by the old `terminal-kit` installer, pointing into a deleted `dev/claude/projects/terminal-kit/` tree; `copy2` followed them to the missing target. `apply.py` now unlinks an existing symlink at the destination before copying, so it is replaced with a real file. Added regression test `test_apply_replaces_dangling_symlink_with_real_file` (fails without the fix). `pytest`: 25 passed. Real `apply` now exits 0; `doctor` reports 26 ok, 0 drift, 0 missing. Logged in PLAN.md's Decision log.
 - Next: None new — MVP remains complete.
