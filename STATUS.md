@@ -9,6 +9,11 @@ None — MVP complete. Future work (new dot-directories, mechanisms the manifest
 ## Session log
 <!-- Newest first. Each entry: ### YYYY-MM-DD, then Done / Next / Blockers. -->
 
+### 2026-11-17 (fix)
+- Done: Fixed `dotfiles.py apply` crashing on Windows with `FileNotFoundError: [WinError 3] The system cannot find the path specified` from `shutil.copy2`. Cause: the real home had dangling symlinks (`~/.bashrc`, `~/.bash_profile`, `~/.inputrc`, `~/.config/starship.toml`, `~/.config/wezterm/*`) left by the old `terminal-kit` installer, pointing into a deleted `dev/claude/projects/terminal-kit/` tree; `copy2` followed them to the missing target. `apply.py` now unlinks an existing symlink at the destination before copying, so it is replaced with a real file. Added regression test `test_apply_replaces_dangling_symlink_with_real_file` (fails without the fix). `pytest`: 25 passed. Real `apply` now exits 0; `doctor` reports 26 ok, 0 drift, 0 missing. Logged in PLAN.md's Decision log.
+- Next: None new — MVP remains complete.
+- Blockers: None.
+
 ### 2026-11-13 (fix 2)
 - Done: The `vscode` module had actually been seeded from VS Code's top-level "Default" profile, not the user's real "Personal" profile (VS Code supports multiple named settings profiles; the user confirmed "Personal" is the only one that matters — "Innovative" and "Agents" are stale). Replaced `modules/vscode/settings.json` and `modules/vscode/keybindings.json` with the real, deduplicated Personal profile content, keeping the two project-added terminal default-profile keys. Fixed `module.toml`: removed the wrong `GitHub.copilot` software entry (not installed/enabled in Personal) and added `redhat.vscode-xml` (actually installed, referenced by the `[xml]` formatter setting). `uv run --directory projects/dotfiles pytest` still passes (24 passed), no test changes needed. Logged in PLAN.md's Decision log.
 - Next: None new — MVP remains complete.

@@ -26,4 +26,8 @@ def apply_modules(modules_dir: Path, names: list[str] | None = None) -> None:
         for file_entry in resolved_files(module):
             dest_path = resolve_dest(file_entry.dest, home)
             dest_path.parent.mkdir(parents=True, exist_ok=True)
+            # Replace any existing symlink (e.g. a dangling one left by an older symlinking
+            # tool) with a real file, rather than letting copy2 write through it.
+            if dest_path.is_symlink():
+                dest_path.unlink()
             shutil.copy2(file_entry.src, dest_path)

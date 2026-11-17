@@ -75,3 +75,16 @@ def test_apply_creates_parent_directories(fake_home, monkeypatch):
     dest = nested_home / ".vimrc"
     assert dest.is_file()
     assert filecmp.cmp(dest, MODULES_DIR / "vim" / "vimrc", shallow=False)
+
+
+def test_apply_replaces_dangling_symlink_with_real_file(fake_home):
+    import pytest
+
+    dest = fake_home / ".vimrc"
+    try:
+        dest.symlink_to(fake_home / "missing" / "vimrc")
+    except OSError:
+        pytest.skip("symlink creation not permitted on this machine")
+    apply_modules(MODULES_DIR, ["vim"])
+    assert not dest.is_symlink()
+    assert filecmp.cmp(dest, MODULES_DIR / "vim" / "vimrc", shallow=False)
