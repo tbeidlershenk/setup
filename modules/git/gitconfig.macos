@@ -1,6 +1,6 @@
-# dotfiles: managed file (~/.gitconfig), deployed by `dotfiles.py apply`. Personal identity
-# (name/email) goes in ~/.gitconfig.local (untracked), loaded via the [include] below. Never
-# add identity or tokens to this file.
+# dotfiles: managed file (~/.gitconfig), deployed by `dotfiles.py apply`. Identity (name/email)
+# is tracked here; ~/.gitconfig.local (untracked, loaded via the [include] below) can override
+# it, e.g. with a work email. Never add tokens or credentials to this file.
 [pull]
 	rebase = false
 [push]
@@ -11,5 +11,8 @@
 	autocrlf = input
 [credential]
 	helper = osxkeychain
+[user]
+	name = Tobias Beidler-Shenk
+	email = tbeidlershenk@gmail.com
 [include]
 	path = ~/.gitconfig.local

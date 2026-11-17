@@ -9,6 +9,11 @@ None — MVP complete. Future work (new dot-directories, mechanisms the manifest
 ## Session log
 <!-- Newest first. Each entry: ### YYYY-MM-DD, then Done / Next / Blockers. -->
 
+### 2026-11-17 (fix 3)
+- Done: Added a `[user]` section (`name = Tobias Beidler-Shenk`, `email = tbeidlershenk@gmail.com`) to `modules/git/gitconfig.macos/.linux/.windows`, placed before `[include] path = ~/.gitconfig.local` (still last, so a machine-local file can override identity). Updated each file's header comment: identity is tracked here, `~/.gitconfig.local` can override it, never add tokens or credentials. User explicitly approved committing this; supersedes the 2026-11-13 Decision log entry (new line logged in PLAN.md). No test asserted identity absence. `pytest`: 25 passed. `DOTFILES_HOME`-scoped `apply git` exited 0; `git config --file <fakehome>/.gitconfig --get user.name/user.email` returned the two values.
+- Next: None new — MVP remains complete.
+- Blockers: None.
+
 ### 2026-11-17 (fix 2)
 - Done: The `claude` module only shipped `settings.json`; added a starter global memory file `modules/claude/CLAUDE.md` (generic template — About me, Communication, Coding style, Tooling & environment, Always, Never — with example bullets, no personal data) deployed to `~/.claude/CLAUDE.md` via a new `[[files]]` entry in `modules/claude/module.toml`. The user will hand-edit it. Added it to `ALL_EXPECTED` in `tests/test_apply.py`. `pytest`: 25 passed. `DOTFILES_HOME`-scoped `apply claude` placed `.claude/CLAUDE.md` and `.claude/settings.json` in the fake home.
 - Next: User edits `modules/claude/CLAUDE.md` with their own context.
