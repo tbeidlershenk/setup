@@ -20,6 +20,11 @@ def resolve_dest(dest: str, home: Path) -> Path:
     return Path(dest)
 
 
+def same_content(src: Path, dest: Path) -> bool:
+    """True if dest is an existing file whose bytes equal src's (doctor's "ok" check)."""
+    return dest.is_file() and dest.read_bytes() == src.read_bytes()
+
+
 def apply_modules(modules_dir: Path, names: list[str] | None = None) -> None:
     home = resolve_home()
     for module in load_modules(modules_dir, names):
@@ -30,4 +35,8 @@ def apply_modules(modules_dir: Path, names: list[str] | None = None) -> None:
             # tool) with a real file, rather than letting copy2 write through it.
             if dest_path.is_symlink():
                 dest_path.unlink()
+            # Skip identical files: nothing to do, and a running app (e.g. WezTerm holding
+            # its fonts memory-mapped on Windows) can make overwriting them fail.
+            elif same_content(file_entry.src, dest_path):
+                continue
             shutil.copy2(file_entry.src, dest_path)

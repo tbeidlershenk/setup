@@ -89,3 +89,27 @@ def test_apply_replaces_dangling_symlink_with_real_file(fake_home):
     apply_modules(MODULES_DIR, ["vim"])
     assert not dest.is_symlink()
     assert filecmp.cmp(dest, MODULES_DIR / "vim" / "vimrc", shallow=False)
+
+
+def test_apply_skips_identical_and_copies_differing(fake_home, monkeypatch):
+    import shutil
+
+    apply_modules(MODULES_DIR, ["vim", "readline"])
+    identical = fake_home / ".vimrc"
+    differing = fake_home / ".inputrc"
+    differing.write_text("stale\n")
+
+    real_copy2 = shutil.copy2
+    copied = []
+
+    def fake_copy2(src, dst, *args, **kwargs):
+        if Path(dst) == identical:
+            raise OSError("[WinError 1224] user-mapped section open")
+        copied.append(Path(dst))
+        return real_copy2(src, dst, *args, **kwargs)
+
+    monkeypatch.setattr(shutil, "copy2", fake_copy2)
+    apply_modules(MODULES_DIR, ["vim", "readline"])
+    assert copied == [differing]
+    assert filecmp.cmp(differing, MODULES_DIR / "readline" / "inputrc", shallow=False)
+    assert filecmp.cmp(identical, MODULES_DIR / "vim" / "vimrc", shallow=False)

@@ -2,7 +2,7 @@
 import subprocess
 from pathlib import Path
 
-from dotfiles.apply import resolve_dest, resolve_home
+from dotfiles.apply import resolve_dest, resolve_home, same_content
 from dotfiles.manifest import load_modules, resolved_files
 from dotfiles.platform import current_os, install_command_for
 
@@ -21,7 +21,7 @@ def doctor_modules(modules_dir: Path, names: list[str] | None = None) -> bool:
             dest_path = resolve_dest(file_entry.dest, home)
             if not dest_path.is_file():
                 status, label = "missing", "missing"
-            elif dest_path.read_bytes() == file_entry.src.read_bytes():
+            elif same_content(file_entry.src, dest_path):
                 status, label = "ok", "ok"
             else:
                 status, label = "drift", "drift (differs from repo)"

@@ -9,6 +9,11 @@ None — MVP complete. Future work (new dot-directories, mechanisms the manifest
 ## Session log
 <!-- Newest first. Each entry: ### YYYY-MM-DD, then Done / Next / Blockers. -->
 
+### 2026-11-17 (fix 4)
+- Done: Fixed `dotfiles.py apply` crashing on Windows with `OSError: [WinError 1224] ... user-mapped section open` from `shutil.copy2` — a running app (almost certainly WezTerm holding `~/.config/wezterm/fonts/GeistMono-*.ttf` memory-mapped) blocked overwriting a destination that was already identical (`doctor`: 27 ok, 0 drift). `apply.py` now skips the copy when the destination is a regular file (not a symlink) with identical bytes, via a new `same_content(src, dest)` helper that `doctor.py` now also uses for its "ok" check (same comparison, no behavior change there). Added regression test `test_apply_skips_identical_and_copies_differing` (monkeypatches `shutil.copy2` to raise OSError for the identical file; asserts apply succeeds and only the differing file is copied; fails without the fix). `pytest`: 26 passed. Logged in PLAN.md's Decision log.
+- Next: Re-run real `apply` on Windows to confirm it exits 0 with WezTerm open.
+- Blockers: None.
+
 ### 2026-11-17 (fix 3)
 - Done: Added a `[user]` section (`name = Tobias Beidler-Shenk`, `email = tbeidlershenk@gmail.com`) to `modules/git/gitconfig.macos/.linux/.windows`, placed before `[include] path = ~/.gitconfig.local` (still last, so a machine-local file can override identity). Updated each file's header comment: identity is tracked here, `~/.gitconfig.local` can override it, never add tokens or credentials. User explicitly approved committing this; supersedes the 2026-11-13 Decision log entry (new line logged in PLAN.md). No test asserted identity absence. `pytest`: 25 passed. `DOTFILES_HOME`-scoped `apply git` exited 0; `git config --file <fakehome>/.gitconfig --get user.name/user.email` returned the two values.
 - Next: None new — MVP remains complete.
