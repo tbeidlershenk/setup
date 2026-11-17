@@ -9,6 +9,11 @@ None — MVP complete. Future work (new dot-directories, mechanisms the manifest
 ## Session log
 <!-- Newest first. Each entry: ### YYYY-MM-DD, then Done / Next / Blockers. -->
 
+### 2026-11-17 (fix 6)
+- Done: Documented a "without uv" route in CLAUDE.md's Commands (`py dotfiles.py ...`, `py -m pytest` in a venv) for the Windows work machine, where uv can't be installed.
+- Next: None new — MVP remains complete.
+- Blockers: None.
+
 ### 2026-11-17 (fix 5)
 - Done: Fixed "Python was not found; run without arguments to install from the Microsoft Store..." on Windows. Cause: `dotfiles.py`'s shebang `#!/usr/bin/env python3` — both `./dotfiles.py` in Git Bash and `py dotfiles.py` (the py launcher honours `/usr/bin/env` shebangs by searching PATH) resolved `python3` to the WindowsApps App Execution Alias stub, which sits ahead of the real Python 3.11 on this machine's PATH. Reproduced both before the fix. Shebang is now `#!/usr/bin/env -S uv run --script` with a PEP 723 `requires-python = ">=3.11"` block: on Unix/Git Bash it runs via uv; the py launcher ignores it and uses the installed Python. After the fix, `py dotfiles.py --help`/`doctor` run on Python 3.11 with no stub message; `./dotfiles.py` in Git Bash now says `uv` is missing instead. No other project file invokes `python`/`python3` (starship's `[python]` module captures its probe output). `pytest` (temporary 3.11 venv, since uv is not installed on this machine): 25 passed, 1 skipped.
 - Next: Install uv on this Windows machine (`winget install astral-sh.uv`) so the documented `uv run` commands work. Typing bare `python` in a shell still hits the Store stub until the aliases are turned off in Settings > Apps > Advanced app settings > App execution aliases; that's a machine setting, not something this project controls.

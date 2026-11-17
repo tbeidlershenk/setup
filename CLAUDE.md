@@ -9,6 +9,7 @@ Python 3.11+, stdlib only (`argparse`, `tomllib`, `shutil`, `pathlib`, `subproce
 - Setup: `uv sync` (run from the hub root: `uv sync --directory projects/dotfiles`)
 - Run: `uv run --directory projects/dotfiles dotfiles.py <apply|install|doctor> [module ...]`
 - Test / verify: `uv run --directory projects/dotfiles pytest`
+- Without uv (e.g. a locked-down Windows machine): the CLI is stdlib-only, so run it with the `py` launcher — `py projects/dotfiles/dotfiles.py <apply|install|doctor> [module ...]`. Bare `python`/`python3` may hit the Microsoft Store alias stub unless App execution aliases are turned off in Settings. Tests: `py -m venv .venv`, install `pytest` into it, then run `py -m pytest` with that venv active.
 
 ## Layout
 - `dotfiles.py` — CLI entry point.
