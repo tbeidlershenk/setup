@@ -36,6 +36,10 @@ function M.apply(config)
 
   if scheme then
     config.colors = {
+      -- rose-pine's built-in selection_bg equals its background, so mouse selection is
+      -- invisible; use its muted grey instead (`colors` overrides the scheme).
+      selection_bg = scheme.brights[1],
+      selection_fg = scheme.foreground,
       tab_bar = {
         background = scheme.background,
         active_tab = { bg_color = scheme.ansi[5], fg_color = scheme.background, intensity = 'Bold' },
