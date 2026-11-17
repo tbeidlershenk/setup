@@ -9,6 +9,11 @@ None — MVP complete. Future work (new dot-directories, mechanisms the manifest
 ## Session log
 <!-- Newest first. Each entry: ### YYYY-MM-DD, then Done / Next / Blockers. -->
 
+### 2026-11-17 (fix 8)
+- Done: `doctor` output is now color-highlighted: `ok`/`installed` green, `drift (differs from repo)` yellow, `missing` (files and software) red, and the summary's `ok`/`drift`/`missing` words likewise. Plain ANSI codes in `dotfiles/doctor.py` (stdlib only); color only when stdout is a TTY and `NO_COLOR` is unset, with `os.system("")` on Windows to enable VT processing in the classic console. Added `test_doctor_colors_statuses_only_on_tty_without_no_color` (forced TTY: all three colors present; `NO_COLOR` or non-TTY: no escapes). `pytest`: 27 passed. Real `doctor` piped: 0 escape bytes; with a simulated TTY: green ok/installed lines and colored summary; scratch `DOTFILES_HOME` showed yellow drift and red missing; `NO_COLOR=1` stayed plain. Logged in PLAN.md's Decision log.
+- Next: None new; MVP remains complete.
+- Blockers: None.
+
 ### 2026-11-17 (fix 7)
 - Done: Fixed invisible mouse selection in native WezTerm sessions. Cause: WezTerm's built-in `rose-pine` scheme has `selection_bg = #191724`, identical to its background (and `selection_fg` = foreground), so a selection changed nothing on screen; Claude Code draws its own highlight, which is why it looked fine there. `modules/wezterm/appearance.lua` now sets `selection_bg = scheme.brights[1]` (#6e6a86, rose-pine's muted grey) and `selection_fg = scheme.foreground` in `config.colors`, which overrides the scheme on WezTerm 20220903+ (installed: 20240203). Loading the repo config and the deployed `~/.config/wezterm` config in `wezterm --config-file <probe> show-keys` gave exit 0, no errors, `selection_bg=#6e6a86 selection_fg=#e0def4`. The `.venv`'s `pytest.exe` launcher was stale ("uv trampoline failed to canonicalize script path"); `uv sync --reinstall-package pytest` regenerated it. `pytest`: 26 passed. Real `apply wezterm` exited 0.
 - Next: None new — MVP remains complete.

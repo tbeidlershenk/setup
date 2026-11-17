@@ -152,3 +152,26 @@ def test_doctor_resolves_per_os_src_and_dest_on_this_machine(fake_home, capsys):
     if os_name == "macos":
         assert "osxkeychain" in (MODULES_DIR / "git" / "gitconfig.macos").read_text()
         assert "UseKeychain" in (MODULES_DIR / "ssh" / "config.macos").read_text()
+
+
+def test_doctor_colors_statuses_only_on_tty_without_no_color(fake_home, capsys, monkeypatch):
+    apply_modules(MODULES_DIR, ["vim", "bash"])
+    (fake_home / ".bashrc").write_text("hand-edited\n")
+    (fake_home / ".bash_profile").unlink()
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr("sys.stdout.isatty", lambda: True)
+
+    doctor_modules(MODULES_DIR, ["vim", "bash"])
+    out = capsys.readouterr().out
+    assert "vim: ~/.vimrc \033[32mok\033[0m" in out
+    assert "bash: ~/.bashrc \033[33mdrift (differs from repo)\033[0m" in out
+    assert "bash: ~/.bash_profile \033[31mmissing\033[0m" in out
+
+    monkeypatch.setenv("NO_COLOR", "1")
+    doctor_modules(MODULES_DIR, ["vim", "bash"])
+    assert "\033[" not in capsys.readouterr().out
+
+    monkeypatch.delenv("NO_COLOR")
+    monkeypatch.setattr("sys.stdout.isatty", lambda: False)
+    doctor_modules(MODULES_DIR, ["vim", "bash"])
+    assert "\033[" not in capsys.readouterr().out

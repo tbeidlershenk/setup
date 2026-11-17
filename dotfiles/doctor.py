@@ -1,10 +1,23 @@
 """dotfiles.doctor: file-drift and software-status reporting."""
+import os
 import subprocess
+import sys
 from pathlib import Path
 
 from dotfiles.apply import resolve_dest, resolve_home, same_content
 from dotfiles.manifest import load_modules, resolved_files
 from dotfiles.platform import current_os, install_command_for
+
+COLORS = {"ok": "32", "drift": "33", "missing": "31"}  # ANSI green / yellow / red
+
+
+def _use_color() -> bool:
+    """Color only on a TTY, and never when NO_COLOR is set (https://no-color.org)."""
+    if os.environ.get("NO_COLOR") or not sys.stdout.isatty():
+        return False
+    if sys.platform == "win32":
+        os.system("")  # enables ANSI (VT) processing in the classic Windows console
+    return True
 
 
 def doctor_modules(modules_dir: Path, names: list[str] | None = None) -> bool:
@@ -15,6 +28,10 @@ def doctor_modules(modules_dir: Path, names: list[str] | None = None) -> bool:
     home = resolve_home()
     os_name = current_os()
     counts = {"ok": 0, "drift": 0, "missing": 0}
+    color = _use_color()
+
+    def paint(status: str, text: str) -> str:
+        return f"\033[{COLORS[status]}m{text}\033[0m" if color else text
 
     for module in load_modules(modules_dir, names):
         for file_entry in resolved_files(module):
@@ -26,21 +43,21 @@ def doctor_modules(modules_dir: Path, names: list[str] | None = None) -> bool:
             else:
                 status, label = "drift", "drift (differs from repo)"
             counts[status] += 1
-            print(f"{module.name}: {file_entry.dest} {label}")
+            print(f"{module.name}: {file_entry.dest} {paint(status, label)}")
 
         for software in module.software:
             result = subprocess.run(software.check, shell=True, capture_output=True)
             if result.returncode == 0:
                 counts["ok"] += 1
-                print(f"{module.name}: {software.name} installed")
+                print(f"{module.name}: {software.name} {paint('ok', 'installed')}")
             else:
                 counts["missing"] += 1
-                print(f"{module.name}: {software.name} missing")
+                print(f"{module.name}: {software.name} {paint('missing', 'missing')}")
                 install_cmd = install_command_for(software, os_name)
                 if install_cmd:
                     print(f"  install: {install_cmd}")
                 if software.manual_url:
                     print(f"  manual: {software.manual_url}")
 
-    print(f"{counts['ok']} ok, {counts['drift']} drift, {counts['missing']} missing")
+    print(", ".join(f"{counts[s]} {paint(s, s)}" for s in COLORS))
     return counts["drift"] == 0 and counts["missing"] == 0
