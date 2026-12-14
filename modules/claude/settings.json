@@ -1,6 +1,16 @@
 {
   "theme": "dark",
+  "agentPushNotifEnabled": true,
   "permissions": {
-    "deny": ["Read(./.env)", "Read(./.env.*)", "Read(.env)", "Read(.env.*)"]
+    "deny": [
+      "Read(./.env)",
+      "Read(.env)",
+      "Read(./.env.*)",
+      "Read(!./.env.example)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Read(**/.env.*)",
+      "Read(!**/.env.example)"
+    ]
   }
 }
