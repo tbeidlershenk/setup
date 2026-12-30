@@ -34,6 +34,8 @@ ALL_EXPECTED[".gitconfig"] = MODULES_DIR / "git" / f"gitconfig.{_OS}"
 ALL_EXPECTED[".ssh/config"] = MODULES_DIR / "ssh" / f"config.{_OS}"
 ALL_EXPECTED[f"{_VSCODE_DEST_DIR}/settings.json"] = MODULES_DIR / "vscode" / "settings.json"
 ALL_EXPECTED[f"{_VSCODE_DEST_DIR}/keybindings.json"] = MODULES_DIR / "vscode" / "keybindings.json"
+ALL_EXPECTED[".local/bin/bw-backup"] = MODULES_DIR / "scripts" / "bw_backup.py"
+ALL_EXPECTED[".local/bin/bw-ssh-key"] = MODULES_DIR / "scripts" / "bw_ssh_key.py"
 
 
 def _assert_applied(fake_home, expected):

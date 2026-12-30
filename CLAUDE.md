@@ -15,7 +15,15 @@ Python 3.11+, stdlib only (`argparse`, `tomllib`, `shutil`, `pathlib`, `subproce
 - `dotfiles.py` — CLI entry point.
 - `dotfiles/` — `platform.py` (OS detection + package-manager dispatch), `manifest.py` (TOML loader, per-OS resolution), `apply.py`, `doctor.py`, `install.py`.
 - `modules/<name>/module.toml` + its real config files — the extension point. Add a new dot-directory by adding a folder here; no code changes needed for a plain copy, optionally varying by OS.
+- `modules/scripts/` — standalone scripts, deployed as commands to `~/.local/bin` via `[[scripts]]` entries.
 - `tests/` — fake-`$HOME` test suite via `DOTFILES_HOME`; never points at the real home directory.
+
+## Adding a script
+Add `modules/scripts/<name>.py` and a `[[scripts]]` entry (`name`, `src`, `description`) in that module's `module.toml`; no other code changes. Each script:
+- Works on macOS, Linux, and Windows, is self-contained (stdlib only, no imports from other scripts), and runs on plain Python 3.11+, never `uv`. Start it with the same `sh` launcher lines as the existing scripts.
+- Takes inputs as `argparse` flags, except secrets, which it prompts for. Never print, hardcode, or write a secret to disk unless that is the script's purpose, and never pass one as a command-line argument if the wrapped tool allows another way.
+- Lists any external CLI it needs as `[[software]]`.
+- Has a `tests/test_<name>.py` that mocks every external command, and is added to `ALL_EXPECTED` in `tests/test_apply.py`.
 
 ## Working protocol
 These rules apply to every session in this project.

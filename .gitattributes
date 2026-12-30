@@ -1,0 +1,2 @@
+# Scripts start with sh lines, which break if a Windows checkout converts them to CRLF.
+modules/scripts/** text eol=lf

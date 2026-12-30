@@ -76,9 +76,11 @@ projects/dotfiles/
     git/module.toml, gitconfig.macos, gitconfig.linux, gitconfig.windows
     ssh/module.toml, config.macos, config.linux, config.windows
     vscode/module.toml, settings.json, keybindings.json
+    scripts/module.toml, bw_backup.py, bw_ssh_key.py
   tests/
     conftest.py            # fake $HOME fixture (tmp_path + DOTFILES_HOME env var), never the real home
-    test_manifest.py, test_apply.py, test_doctor.py, test_install.py
+    test_manifest.py, test_apply.py, test_doctor.py, test_install.py, test_scripts.py
+    test_bw_backup.py, test_bw_ssh_key.py
   pyproject.toml
 ```
 
@@ -103,6 +105,15 @@ windows = "winget install wez.wezterm"
 manual_url = "https://wezfurlong.org/wezterm/installation.html"   # no reliable apt entry
 ```
 A file (or software command) may instead be a per-OS table — `src.macos = "..."`, `dest.windows = "..."` — for cases where the *content* or the *destination path* genuinely differs by OS (used by `git`, `ssh`, and `vscode`). `[[software]]` entries without an entry for the current OS fall back to `manual_url`; `install` never runs a bare `curl | sh`.
+
+**Scripts (`[[scripts]]`)** — a standalone script shipped as a command. `name` is the command, `src` the file, `description` the line `apply` prints:
+```toml
+[[scripts]]
+name = "bw-backup"
+src = "bw_backup.py"
+description = "Export an encrypted, re-importable Bitwarden vault backup"
+```
+Each is copied to `~/.local/bin/<name>` (put on PATH by the `bash` module) and made executable. Scripts start with a few `sh` lines that run the file with the first Python 3.11+ found among `python3`, `python` and `py`.
 
 **`apply <module...>`** (default: all modules) resolves each file/dir for the current OS, creates parent directories, and copies bytes from the repo to the destination. Pure copy, so it's trivially idempotent — re-running produces the same bytes every time.
 
@@ -129,7 +140,9 @@ A file (or software command) may instead be a per-OS table — `src.macos = "...
 5. `install`: for each `missing` software entry, run the resolved per-OS install command via `subprocess.run`; if there's no entry for the current OS, print `manual_url` instead and skip `subprocess` entirely.
 
 ## Output
-Plain text to stdout, one line per file/software entry, grouped by module, e.g. `wezterm: wezterm.lua ok`, `git: ~/.gitconfig drift (differs from repo)`, `starship: Starship missing — manual: https://...`. `doctor` ends with a one-line summary count (`N ok, N drift, N missing`). Exit code is non-zero if `doctor` finds anything other than `ok`/`installed`, so it's scriptable.
+`apply` lists the scripts it deployed under `Scripts on this machine (~/.local/bin):`, with a hint if that directory isn't on the current PATH; it prints nothing for modules without scripts.
+
+`doctor` prints plain text to stdout, one line per file/software entry, grouped by module, e.g. `wezterm: wezterm.lua ok`, `git: ~/.gitconfig drift (differs from repo)`, `starship: Starship missing — manual: https://...`. `doctor` ends with a one-line summary count (`N ok, N drift, N missing`). Exit code is non-zero if `doctor` finds anything other than `ok`/`installed`, so it's scriptable.
 
 ## Install targets
 | Module | Destination (same on all 3 OSes unless noted) |
@@ -143,6 +156,7 @@ Plain text to stdout, one line per file/software entry, grouped by module, e.g. 
 | git | `~/.gitconfig` (content varies: `gitconfig.macos`/`.linux`/`.windows`) |
 | ssh | `~/.ssh/config` (content varies: `config.macos`/`.linux`/`.windows`) |
 | vscode | macOS: `~/Library/Application Support/Code/User/{settings,keybindings}.json`; Linux: `~/.config/Code/User/{...}`; Windows: `%APPDATA%/Code/User/{...}` |
+| scripts | `~/.local/bin/{bw-backup,bw-ssh-key}` (mode 755) |
 
 All copies, no symlinks, per the user's explicit requirement.
 
@@ -168,10 +182,15 @@ Two different axes, two different mechanisms:
 - [x] M3: Install, OS-varying content modules, and VS Code
   - Deliverable: `dotfiles/install.py` (dispatches each missing software entry's OS-specific command via `subprocess`, or prints `manual_url` when there's no entry for the current OS — never a bare remote-script pipe). Modules: `git` (per-OS `gitconfig.macos/.linux/.windows`: shared `[pull]`/`[push]`/`[init]` baseline, OS-correct `core.autocrlf` and `credential.helper`, `[include] path = ~/.gitconfig.local` for identity — no token, no name/email tracked), `ssh` (per-OS `config.macos/.linux/.windows`: shared `Host *` keepalive/agent baseline, `UseKeychain yes` only in the macOS variant, `Include ~/.ssh/config.local` at the top), `vscode` (per-OS destination paths; `settings.json`/`keybindings.json` seeded from this machine's real files with the two network/host-identifying entries removed; `[[software]]` for the VS Code app itself plus the handful of extensions its own settings already imply — `esbenp.prettier-vscode`, `ms-python.black-formatter`, `GitHub.copilot`, `inferrinizzard.prettier-sql-vscode` — installed via `code --install-extension <id>`, the same command on every OS).
   - Verify: `uv run --directory projects/dotfiles pytest` passes, including a test that mocks `subprocess.run` and asserts `install` picks the correct command string for each of macOS/Linux/Windows (patching the detected OS) for at least one software entry, and that a module with no entry for the current OS prints its `manual_url` instead of calling `subprocess.run` at all.
+- [x] M4: Ship cross-platform scripts
+  - Deliverable: a `scripts` module holding `bw_backup.py` and `bw_ssh_key.py` (from the projects hub's `scripts` project), deployed as `bw-backup` and `bw-ssh-key` through a new `[[scripts]]` manifest table; `apply` lists them. They run on plain Python 3.11+, without `uv`.
+  - Verify: `uv run pytest` passes; with `DOTFILES_HOME` set to a temp folder, `python3 dotfiles.py apply` prints the scripts section, both commands answer `--help` by name with `uv` off PATH, and `doctor scripts` reports both files `ok`.
 
 ## Risks & open questions
+- [non-blocking] The scripts' Bitwarden and SSH calls are only tested with mocks, and the launcher has only been run on Linux. Run each once on a real macOS and Windows machine.
+- [non-blocking] Scripts are runnable by name in bash only (including Git Bash), since PATH is set in `~/.bashrc`; not in PowerShell, cmd, or macOS's default zsh.
 - [resolved] Whether to merge `terminal-kit`'s wezterm/bash/readline/starship config as its own subsystem or split it into this project's generic module shape — resolved: split into four separate modules (`wezterm`, `bash`, `readline`, `starship`), each a plain TOML manifest + its real config files, so the module system stays uniform and the terminal-only pieces aren't special-cased.
-- [resolved] A real plaintext GitHub token was found in the current `~/.gitconfig` (`[user] token = ghp_...`) during planning — resolved: never read into or written by this repo; flagged to the user directly; the `git` module's design actively moves identity out of the tracked file and into `~/.gitconfig.local` so this can't recur. The user should rotate/revoke that token on GitHub; that's outside this project.
+- [resolved] A real plaintext GitHub token was found in the current `~/.gitconfig` (`[user] token = ghp_...`) during planning — resolved: never read into or written by this repo; flagged to the user directly; the `git` module's design actively moves identity out of the tracked file and into `~/.gitconfig.local` so this can't recur. The user confirmed on 2026-12-30 that the token has been dealt with; nothing further to do here.
 - [non-blocking] `apt` package availability for WezTerm/Starship/VS Code varies by distro and release; the manifest's `linux` install command is best-effort, and `doctor`/`install` always have a `manual_url` fallback regardless, which matters most for the locked-down work machine anyway.
 - [non-blocking] VS Code's `code` CLI shim wasn't on `PATH` on the Mac this was planned on (VS Code.app is installed, but "Shell Command: Install 'code' command in PATH" hadn't been run) — `doctor`'s VS Code software check will report this accurately rather than assuming the CLI exists; worth running that VS Code command manually on each machine once.
 - [non-blocking] If a tenth dot-directory needs something the manifest shape can't express (e.g. a destination that depends on an installed app's version, or a merge instead of a copy), that's a `/new-feature` later, not an MVP blocker — the three existing mechanisms (plain copy, per-OS src/dest, app-native include files) cover everything the user listed today.
@@ -204,3 +223,7 @@ Two different axes, two different mechanisms:
 - 2026-11-17 (fix 4): `apply` skips copying a destination that is already a regular file with identical bytes (same check `doctor` uses for "ok") — avoids WinError 1224 when a running app (e.g. WezTerm) holds an unchanged file memory-mapped.
 - 2026-11-17 (fix 8): `doctor` colors status words with plain ANSI codes (ok/installed green, drift yellow, missing red, summary counts too), only when stdout is a TTY and `NO_COLOR` is unset, so piped output and tests stay plain text; on Windows `os.system("")` enables VT processing.
 - 2026-12-13 (fix 9): `claude` module's `settings.json` carves the `.env.example` exception into the `deny` array itself, via `!`-negation patterns placed right after each broader `.env`/`.env.*` pattern, instead of a separate `allow` list — Claude Code's permission engine evaluates deny before allow regardless of rule specificity, so a same-target `allow` entry can never override a `deny` match.
+- 2026-12-30 (M4): The hub's `scripts` project moved here as the `scripts` module so its scripts reach every device through `apply`. This repo's copy is the one to edit; the hub's copy was left untouched at the user's request.
+- 2026-12-30 (M4): Scripts must not need `uv` (user request: limit third-party dependencies). A plain `python3` shebang isn't enough: it is often missing or the Microsoft Store stub on Windows, and can be 3.9 on macOS. Hence the `sh` launcher lines at the top of each script. `uv` remains a development tool only.
+- 2026-12-30 (M4): `.gitattributes` forces LF for `modules/scripts/`, because the Windows gitconfig's `autocrlf = true` would otherwise break the launcher lines.
+- 2026-12-30 (M4): `bw_ssh_key.py` names a real server and username (`tbeidlershenk@forge`), an exception to the rule that keeps those out of the `ssh` module. Revisit before making this repo public.

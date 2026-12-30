@@ -1,0 +1,19 @@
+id = "scripts"
+description = "Standalone command-line scripts, installed as commands in ~/.local/bin"
+
+[[scripts]]
+name = "bw-backup"
+src = "bw_backup.py"
+description = "Export an encrypted, re-importable Bitwarden vault backup"
+
+[[scripts]]
+name = "bw-ssh-key"
+src = "bw_ssh_key.py"
+description = "Fetch the Forge SSH key from Bitwarden and install it"
+
+[[software]]
+name = "Bitwarden CLI"
+check = "bw --version"
+macos = "brew install bitwarden-cli"
+windows = "winget install Bitwarden.CLI"
+manual_url = "https://bitwarden.com/help/cli/"

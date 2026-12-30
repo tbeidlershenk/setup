@@ -14,6 +14,8 @@ from dotfiles.platform import current_os
 
 _OS_NAMES = ("macos", "linux", "windows")
 
+SCRIPTS_DEST = "~/.local/bin"  # where [[scripts]] go; modules/bash/bashrc puts it on PATH
+
 
 def resolve_for_os(value: str | dict, os_name: str | None = None) -> str:
     """Resolve a module.toml src/dest value for the given (default: current) OS."""
@@ -35,6 +37,17 @@ class DirEntry:
 
 
 @dataclass
+class ScriptEntry:
+    name: str  # command name, i.e. the file name in SCRIPTS_DEST
+    src: Path  # absolute path to the script, inside the module's directory
+    description: str  # one line, shown by apply
+
+    @property
+    def dest(self) -> str:
+        return f"{SCRIPTS_DEST}/{self.name}"
+
+
+@dataclass
 class SoftwareEntry:
     name: str
     check: str  # shell command string; "installed" if it exits 0
@@ -48,6 +61,7 @@ class Module:
     files: list[FileEntry]
     dirs: list[DirEntry] = field(default_factory=list)
     software: list[SoftwareEntry] = field(default_factory=list)
+    scripts: list[ScriptEntry] = field(default_factory=list)
 
 
 def load_module(module_dir: Path) -> Module:
@@ -77,15 +91,26 @@ def load_module(module_dir: Path) -> Module:
         )
         for entry in data.get("software", [])
     ]
-    return Module(name=module_dir.name, files=files, dirs=dirs, software=software)
+    scripts = [
+        ScriptEntry(
+            name=entry["name"],
+            src=module_dir / entry["src"],
+            description=entry["description"],
+        )
+        for entry in data.get("scripts", [])
+    ]
+    return Module(
+        name=module_dir.name, files=files, dirs=dirs, software=software, scripts=scripts
+    )
 
 
 def resolved_files(module: Module) -> list[FileEntry]:
-    """Flat list of (src, dest) file pairs for a module, covering both `[[files]]` and
-    `[[dirs]]` entries — each dir entry expands to one FileEntry per file directly inside
+    """Flat list of (src, dest) file pairs for a module, covering `[[files]]`,
+    `[[scripts]]` and `[[dirs]]` entries — each dir entry expands to one FileEntry per file directly inside
     it (non-recursive). Shared by apply.py and doctor.py so the expansion isn't duplicated.
     """
     entries = list(module.files)
+    entries += [FileEntry(src=script.src, dest=script.dest) for script in module.scripts]
     for dir_entry in module.dirs:
         for child in sorted(dir_entry.src.iterdir()):
             if child.is_file():

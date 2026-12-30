@@ -29,7 +29,7 @@ def test_load_module_bash_has_two_files():
 def test_load_modules_default_loads_all_modules():
     modules = load_modules(MODULES_DIR)
     names = {m.name for m in modules}
-    assert names == {"bash", "readline", "vim", "starship", "wezterm", "claude", "git", "ssh", "vscode"}
+    assert names == {"bash", "readline", "vim", "starship", "wezterm", "claude", "git", "ssh", "vscode", "scripts"}
 
 
 def test_load_modules_named_subset():

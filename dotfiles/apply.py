@@ -3,7 +3,7 @@ import os
 import shutil
 from pathlib import Path
 
-from dotfiles.manifest import load_modules, resolved_files
+from dotfiles.manifest import SCRIPTS_DEST, ScriptEntry, load_modules, resolved_files
 
 
 def resolve_home() -> Path:
@@ -27,6 +27,7 @@ def same_content(src: Path, dest: Path) -> bool:
 
 def apply_modules(modules_dir: Path, names: list[str] | None = None) -> None:
     home = resolve_home()
+    scripts = []
     for module in load_modules(modules_dir, names):
         for file_entry in resolved_files(module):
             dest_path = resolve_dest(file_entry.dest, home)
@@ -40,3 +41,21 @@ def apply_modules(modules_dir: Path, names: list[str] | None = None) -> None:
             elif same_content(file_entry.src, dest_path):
                 continue
             shutil.copy2(file_entry.src, dest_path)
+        for script in module.scripts:
+            # Always set, even on an unchanged file: Windows and network-mounted checkouts
+            # can lose the executable bit.
+            resolve_dest(script.dest, home).chmod(0o755)
+        scripts += module.scripts
+    if scripts:
+        print_scripts(scripts, home)
+
+
+def print_scripts(scripts: list[ScriptEntry], home: Path) -> None:
+    """List the scripts just applied, and say so if their directory isn't on PATH yet."""
+    print(f"Scripts on this machine ({SCRIPTS_DEST}):")
+    width = max(len(script.name) for script in scripts)
+    for script in scripts:
+        print(f"  {script.name:<{width}}  {script.description}")
+    path_dirs = [Path(p) for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+    if resolve_dest(SCRIPTS_DEST, home) not in path_dirs:
+        print(f"{SCRIPTS_DEST} is not on this shell's PATH: open a new bash shell to use them.")
