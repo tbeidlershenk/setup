@@ -1,8 +1,6 @@
 {
   "permissions": {
     "allow": [
-      "Bash(python ../../tools/check_plan.py:*)",
-      "Bash(uv run ../../tools/check_plan.py:*)",
       "Bash(uv run:*)",
       "Bash(uv sync:*)",
       "Bash(uv add:*)",
@@ -11,7 +9,6 @@
       "Bash(uv init:*)",
       "Bash(uv python:*)",
       "Bash(python:*)",
-      "Bash(py ../../tools/check_plan.py:*)",
       "Bash(py -m venv:*)",
       "Bash(.venv/Scripts/python:*)",
       "Bash(ls:*)",

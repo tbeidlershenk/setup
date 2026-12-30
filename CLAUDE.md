@@ -6,10 +6,10 @@ A generic, copy-not-symlink dotfiles manager: `apply` deploys config files, `ins
 Python 3.11+, stdlib only (`argparse`, `tomllib`, `shutil`, `pathlib`, `subprocess`). `uv` for environment management; `pytest` is the only dev dependency.
 
 ## Commands
-- Setup: `uv sync` (run from the hub root: `uv sync --directory projects/dotfiles`)
-- Run: `uv run --directory projects/dotfiles dotfiles.py <apply|install|doctor> [module ...]`
-- Test / verify: `uv run --directory projects/dotfiles pytest`
-- Without uv (e.g. a locked-down Windows machine): the CLI is stdlib-only, so run it with the `py` launcher — `py projects/dotfiles/dotfiles.py <apply|install|doctor> [module ...]`. Bare `python`/`python3` may hit the Microsoft Store alias stub unless App execution aliases are turned off in Settings. Tests: `py -m venv .venv`, install `pytest` into it, then run `py -m pytest` with that venv active.
+- Setup: `uv sync`
+- Run: `uv run dotfiles.py <apply|install|doctor> [module ...]`
+- Test / verify: `uv run pytest`
+- Without uv (e.g. a locked-down Windows machine): the CLI is stdlib-only, so run it with the `py` launcher — `py dotfiles.py <apply|install|doctor> [module ...]`. Bare `python`/`python3` may hit the Microsoft Store alias stub unless App execution aliases are turned off in Settings. Tests: `py -m venv .venv`, install `pytest` into it, then run `py -m pytest` with that venv active.
 
 ## Layout
 - `dotfiles.py` — CLI entry point.
@@ -27,4 +27,9 @@ These rules apply to every session in this project.
 5. **No silent deviations.** If the plan needs to change, say so. Log the decision in `PLAN.md`'s Decision log and update the affected sections.
 6. **Blockers:** If a question blocks progress, add it to Risks & open questions as `[blocking]` and ask the user.
 7. **Secrets:** Never commit them. Add every new env var name to `.env.example`.
-8. **End of session:** Run `/wrap-up`.
+8. **End of session:** Update `STATUS.md`, tick verified milestones in `PLAN.md`, then commit and push. Never force-push.
+
+## Conventions
+- **Minimalism:** Build what was asked, the simplest way that works. Prefer fewer files and dependencies; add a dependency only when `PLAN.md` records why.
+- **Cross-platform:** Everything runs on Windows, macOS, and Linux. Write scripts in Python, use `pathlib`, never hardcode path separators or home directories, and detect the OS explicitly where behavior differs.
+- **Personal data:** Never commit tokens or credentials. The git identity in `modules/git/` is tracked on purpose; keep other personal data out.
