@@ -5,12 +5,15 @@ the current OS only prints its manual_url, subprocess is never called for it.
 """
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 from dotfiles.apply import apply_files, resolve_home
 from dotfiles.manifest import SoftwareEntry, load_with_dependencies
 from dotfiles.platform import command_env, current_os, install_command_for
 
+
+CHECK_RETRIES = 15  # after an install, 2 seconds apart
 
 HOMEBREW_INSTALL = (
     '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
@@ -52,6 +55,12 @@ def install_software(label: str, software: SoftwareEntry, home: Path, repo_dir: 
     # cwd: the repo root, so `python3 -m dotfiles.github_release` resolves
     result = subprocess.run(install_cmd, shell=True, cwd=repo_dir, env=command_env(home))
     check = run_check(software, home)
+    # Some software isn't usable until a service it installs has started (e.g. Multipass).
+    for _ in range(CHECK_RETRIES if result.returncode == 0 else 0):
+        if check.returncode == 0:
+            break
+        time.sleep(2)
+        check = run_check(software, home)
     if check.returncode == 0:
         print(f"{label} installed")
         return "installed"

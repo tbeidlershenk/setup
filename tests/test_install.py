@@ -153,6 +153,7 @@ def test_install_detects_software_still_missing_after_a_successful_command(
         "dotfiles.install.subprocess.run",
         lambda cmd, capture_output=False, **kwargs: _FakeCompleted(1 if capture_output else 0),
     )
+    monkeypatch.setattr("dotfiles.install.time.sleep", lambda seconds: None)
     assert install_modules(modules_dir, ["fake"]) is False
     out = capsys.readouterr().out
     assert "still fails" in out and "why it failed" in out
@@ -196,3 +197,17 @@ def test_missing_homebrew_prints_how_to_install_it(fake_home, tmp_path, monkeypa
     assert install_modules(modules_dir, ["fake"]) is False
     assert install_calls == []
     assert "needs Homebrew" in capsys.readouterr().out
+
+
+def test_install_waits_for_software_that_needs_a_moment_to_start(fake_home, tmp_path, monkeypatch):
+    modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
+    monkeypatch.setattr("dotfiles.install.current_os", lambda: "windows")
+    checks = iter([1, 1, 1, 0])  # before installing, then two failures while it starts
+    monkeypatch.setattr(
+        "dotfiles.install.subprocess.run",
+        lambda cmd, capture_output=False, **kwargs: _FakeCompleted(next(checks) if capture_output else 0),
+    )
+    sleeps = []
+    monkeypatch.setattr("dotfiles.install.time.sleep", sleeps.append)
+    assert install_modules(modules_dir, ["fake"]) is True
+    assert sleeps == [2, 2]
