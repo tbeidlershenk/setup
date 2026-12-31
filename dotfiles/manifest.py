@@ -53,6 +53,7 @@ class SoftwareEntry:
     check: str  # shell command string; "installed" if it exits 0
     install_commands: dict[str, str] = field(default_factory=dict)  # os_name -> install command
     manual_url: str | None = None
+    requires: str | None = None  # command that must be on PATH before installing
 
 
 @dataclass
@@ -88,6 +89,7 @@ def load_module(module_dir: Path) -> Module:
             check=entry["check"],
             install_commands={os_name: entry[os_name] for os_name in _OS_NAMES if os_name in entry},
             manual_url=entry.get("manual_url"),
+            requires=entry.get("requires"),
         )
         for entry in data.get("software", [])
     ]

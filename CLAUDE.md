@@ -13,7 +13,7 @@ Python 3.11+, stdlib only (`argparse`, `tomllib`, `shutil`, `pathlib`, `subproce
 
 ## Layout
 - `dotfiles.py` — CLI entry point.
-- `dotfiles/` — `platform.py` (OS detection + package-manager dispatch), `manifest.py` (TOML loader, per-OS resolution), `apply.py`, `doctor.py`, `install.py`.
+- `dotfiles/` — `platform.py` (OS detection + package-manager dispatch), `manifest.py` (TOML loader, per-OS resolution), `apply.py`, `doctor.py`, `install.py`, `github_release.py` (Linux installs from GitHub releases).
 - `modules/<name>/module.toml` + its real config files — the extension point. Add a new dot-directory by adding a folder here; no code changes needed for a plain copy, optionally varying by OS.
 - `modules/scripts/` — standalone scripts, deployed as commands to `~/.local/bin` via `[[scripts]]` entries.
 - `tests/` — fake-`$HOME` test suite via `DOTFILES_HOME`; never points at the real home directory.

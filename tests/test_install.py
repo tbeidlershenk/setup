@@ -113,3 +113,24 @@ def test_install_reports_failure_on_nonzero_exit(fake_home, tmp_path, monkeypatc
     assert ok is False
     assert install_calls == ["brew install faketool"]
     assert "fake: FakeTool install failed (exit 1)" in out
+
+
+@pytest.mark.parametrize("on_path", [False, True])
+def test_install_skips_software_whose_required_command_is_missing(
+    fake_home, tmp_path, monkeypatch, capsys, on_path
+):
+    toml = _FAKE_SOFTWARE_TOML + 'requires = "fakehost"\n'
+    modules_dir = _write_module(tmp_path, "fake", toml)
+    monkeypatch.setattr("dotfiles.install.current_os", lambda: "macos")
+    monkeypatch.setattr(
+        "dotfiles.install.shutil.which", lambda cmd: f"/bin/{cmd}" if on_path else None
+    )
+    install_calls = []
+    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(install_calls))
+
+    ok = install_modules(modules_dir, ["fake"])
+    out = capsys.readouterr().out
+
+    assert ok is True
+    assert install_calls == (["brew install faketool"] if on_path else [])
+    assert ("FakeTool skipped (needs `fakehost` on PATH)" in out) is not on_path

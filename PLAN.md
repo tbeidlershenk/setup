@@ -27,7 +27,7 @@ Configuration for the terminal, editor, shell, git, and ssh is currently copy-pa
 ### Non-goals
 - Symlinks. Explicitly ruled out by the user; `apply` always copies.
 - A backup/rollback mechanism. Explicitly ruled out for MVP by the user. `doctor`'s drift report is the only safety net — it shows you a destination file differs from the repo *before* you overwrite it; nothing is snapshotted automatically. Recovering a file `apply` overwrote means using the OS's own backup (Time Machine, File History) or, for tracked files, the dotfiles repo's own git history — not a feature of this tool.
-- Auto-installing anything by piping a remote script into a shell (e.g. `curl | sh`). Where a package manager doesn't reliably have the software (e.g. Starship and WezTerm on stock Ubuntu apt repos), `doctor`/`install` print the official manual-install URL instead of running one.
+- Auto-installing anything by piping a remote script into a shell (e.g. `curl | sh`). Where a package manager doesn't reliably have the software (e.g. WezTerm on stock Ubuntu apt repos), `doctor`/`install` print the official manual-install URL instead of running one. Starship and the Bitwarden CLI on Linux are installed from checksum-verified GitHub release binaries instead.
 - Syncing SSH private keys, `known_hosts`, or `authorized_keys`. Only the shareable parts of `~/.ssh/config` (a `Host *` baseline) are managed; keys and host identities stay machine-local and out of git entirely.
 - Deep-merging JSON settings per machine. `.claude/settings.json` gets this for free via Claude Code's native `settings.local.json`; `.vscode/settings.json` has no equivalent, so purely machine-specific VS Code settings (e.g. one work network's `security.allowedUNCHosts` entry) are added by hand after `apply`, not tracked by this repo.
 - Translating VS Code keybindings per OS (`cmd` vs `ctrl`). Copied as-is; `cmd`-based bindings are simply inert on Windows/Linux.
@@ -35,7 +35,7 @@ Configuration for the terminal, editor, shell, git, and ssh is currently copy-pa
 - A `list`/`status` subcommand, `--dry-run`, or `--force` flags. Not asked for; `doctor` already gives a preview, and `apply` is cheap enough to just re-run.
 
 ## External services & data
-None. Everything is local file copying and local OS package managers (brew/winget/apt) or printed manual-install URLs. No API keys, no network calls the tool makes itself, no caching needed.
+None. Everything is local file copying and local OS package managers (brew/winget/apt) or printed manual-install URLs. No API keys, no caching needed. The only network calls the tool makes itself are `github_release.py`'s, to GitHub's public releases API and downloads.
 
 ## Runtime & environments
 Runs on demand only, invoked by the user from a terminal: `uv run dotfiles.py apply|install|doctor [module ...]`. Targets, per the user's machine list:
@@ -66,6 +66,7 @@ projects/dotfiles/
     apply.py                # copy resolved files to their destinations
     doctor.py               # file-drift report + software-status report
     install.py              # runs the resolved per-OS install command for missing software
+    github_release.py       # installs a verified binary from a GitHub release (Linux)
   modules/
     bash/module.toml, bashrc, bash_profile
     readline/module.toml, inputrc
@@ -119,7 +120,7 @@ Each is copied to `~/.local/bin/<name>` (put on PATH by the `bash` module) and m
 
 **`doctor [module...]`**: for every resolved file, reports `ok` (bytes match the repo), `drift` (destination exists and differs — shown so you can look before the next `apply` clobbers it, since there's no backup), or `missing`. For every `[[software]]` entry, runs `check`; reports `installed` or `missing`, and for `missing` always prints the manual pointer alongside whatever OS install command would be used, so it's useful even on a machine where `install` isn't allowed to run anything.
 
-**`install [module...]`**: for every `missing` software entry, runs that OS's install command (or, with no entry for this OS, just prints the `manual_url` instead of guessing).
+**`install [module...]`**: for every `missing` software entry, runs that OS's install command (or, with no entry for this OS, just prints the `manual_url` instead of guessing). An entry may set `requires = "<command>"`; if that command isn't on `PATH`, the entry is skipped, not failed.
 
 **Machine-specific overrides** (the one feature that's genuinely cross-cutting, not per-module):
 - `bash`, `ssh`, `git` tracked files each source/include an untracked sibling (`~/.bashrc.local`, `~/.ssh/config.local`, `~/.gitconfig.local`) — baked into the file content itself, so `apply` needs no special-case code and the sibling file is never touched by this tool.
@@ -227,3 +228,5 @@ Two different axes, two different mechanisms:
 - 2026-12-30 (M4): Scripts must not need `uv` (user request: limit third-party dependencies). A plain `python3` shebang isn't enough: it is often missing or the Microsoft Store stub on Windows, and can be 3.9 on macOS. Hence the `sh` launcher lines at the top of each script. `uv` remains a development tool only.
 - 2026-12-30 (M4): `.gitattributes` forces LF for `modules/scripts/`, because the Windows gitconfig's `autocrlf = true` would otherwise break the launcher lines.
 - 2026-12-30 (M4): `bw_ssh_key.py` names a real server and username (`tbeidlershenk@forge`), an exception to the rule that keeps those out of the `ssh` module. Revisit before making this repo public.
+- 2026-12-30 (fix): `[[software]]` entries can set `requires = "<command>"`; `install` skips the entry when that command is not on `PATH`. Without it, a machine lacking VS Code reported four failed extension installs and exited 1. Skips are counted separately and are not failures, like the `manual_url` fallback.
+- 2026-12-30: Linux installs for Starship and the Bitwarden CLI (user request) use `dotfiles/github_release.py`: latest stable GitHub release, x86_64 or ARM64, checked against GitHub's published SHA-256, extracted to `~/.local/bin`. No `sudo`, Node, or `curl | sh`. apt has neither on Ubuntu 24.04, and its Node is too old for the npm package. Uses Bitwarden's `bw-oss` (fully open source) build. `install` does not upgrade software that is already present. WezTerm and VS Code stay manual on Linux.
