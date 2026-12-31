@@ -60,6 +60,7 @@ def _make_fake_run(install_calls, check_ok=False, install_ok=True):
 def test_install_picks_correct_command_per_os(fake_home, tmp_path, monkeypatch, capsys, os_name, expected_cmd):
     modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
     monkeypatch.setattr("dotfiles.install.current_os", lambda: os_name)
+    monkeypatch.setattr("dotfiles.install.shutil.which", lambda cmd, path: f"/bin/{cmd}")
     install_calls = []
     monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(install_calls))
 
@@ -104,6 +105,7 @@ def test_install_skips_already_installed_software(fake_home, tmp_path, monkeypat
 
 def test_install_reports_failure_on_nonzero_exit(fake_home, tmp_path, monkeypatch, capsys):
     modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
+    monkeypatch.setattr("dotfiles.install.shutil.which", lambda cmd, path: f"/bin/{cmd}")
     monkeypatch.setattr("dotfiles.install.current_os", lambda: "macos")
     install_calls = []
     monkeypatch.setattr(
@@ -143,6 +145,7 @@ def test_install_detects_software_still_missing_after_a_successful_command(
     fake_home, tmp_path, monkeypatch, capsys
 ):
     modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
+    monkeypatch.setattr("dotfiles.install.shutil.which", lambda cmd, path: f"/bin/{cmd}")
     monkeypatch.setattr("dotfiles.install.current_os", lambda: "macos")
     monkeypatch.setattr(
         "dotfiles.install.subprocess.run",
@@ -180,3 +183,14 @@ def test_failed_software_does_not_stop_the_files(fake_home, monkeypatch):
     monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run([], install_ok=False))
     assert install_modules(MODULES_DIR, ["starship"]) is False
     assert (fake_home / ".config" / "starship.toml").is_file()
+
+
+def test_missing_homebrew_prints_how_to_install_it(fake_home, tmp_path, monkeypatch, capsys):
+    modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
+    monkeypatch.setattr("dotfiles.install.current_os", lambda: "macos")
+    monkeypatch.setattr("dotfiles.install.shutil.which", lambda cmd, path: None)
+    install_calls = []
+    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(install_calls))
+    assert install_modules(modules_dir, ["fake"]) is False
+    assert install_calls == []
+    assert "needs Homebrew" in capsys.readouterr().out

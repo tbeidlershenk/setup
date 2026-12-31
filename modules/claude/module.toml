@@ -8,3 +8,11 @@ dest = "~/.claude/settings.json"
 [[files]]
 src = "CLAUDE.md"
 dest = "~/.claude/CLAUDE.md"
+
+[[software]]
+name = "Claude Code"
+check = "claude --version"
+macos = "brew install --cask claude-code"
+linux = "python3 -m dotfiles.apt claude-code --repo claude-code --uri https://downloads.claude.ai/claude-code/apt/stable --key https://downloads.claude.ai/keys/claude-code.asc --suite stable --component main"
+windows = "winget install --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id Anthropic.ClaudeCode"
+manual_url = "https://code.claude.com/docs/en/setup"

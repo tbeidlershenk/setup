@@ -37,7 +37,10 @@ def test_load_module_bash_has_two_files():
 def test_load_modules_default_loads_all_modules():
     modules = load_modules(MODULES_DIR)
     names = {m.name for m in modules}
-    assert names == {"bash", "readline", "vim", "starship", "wezterm", "claude", "git", "ssh", "vscode", "scripts"}
+    assert names == {
+        "bash", "readline", "vim", "starship", "wezterm", "claude", "git", "ssh", "vscode",
+        "scripts", "gh", "docker", "multipass",
+    }
 
 
 def test_load_modules_named_subset():
@@ -63,8 +66,8 @@ def test_load_module_wezterm_has_dirs_and_software():
     assert software.name == "WezTerm"
     assert software.check == "wezterm --version"
     assert software.install_commands["macos"] == "brew install --cask wezterm"
-    assert software.install_commands["windows"] == "winget install wez.wezterm"
-    assert "linux" not in software.install_commands
+    assert software.install_commands["windows"].endswith("--id wez.wezterm")
+    assert "dotfiles.apt wezterm" in software.install_commands["linux"]
     assert software.manual_url
 
 
@@ -106,3 +109,19 @@ def test_unknown_module_is_an_error():
 def test_every_real_module_has_valid_dependencies_and_a_description():
     names = [m.name for m in load_modules(MODULES_DIR)]
     assert all(m.description for m in load_with_dependencies(MODULES_DIR, names))
+
+
+def test_every_software_entry_installs_on_every_os():
+    for module in load_modules(MODULES_DIR):
+        for software in module.software:
+            assert set(software.install_commands) == {"macos", "linux", "windows"}, software.name
+
+
+def test_software_check_can_vary_by_os(tmp_path, monkeypatch):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "module.toml").write_text(
+        '[[software]]\nname = "A"\ncheck.macos = "m"\ncheck.linux = "l"\ncheck.windows = "w"\n'
+    )
+    monkeypatch.setattr("dotfiles.manifest.current_os", lambda: "windows")
+    [software] = load_module(tmp_path / "a").software
+    assert software.check == "w"

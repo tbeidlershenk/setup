@@ -26,7 +26,11 @@ ARCHES = {"x86_64": "x86_64", "amd64": "x86_64", "aarch64": "aarch64", "arm64": 
 
 
 def fetch(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=60) as response:
+    request = urllib.request.Request(url)
+    # Optional: CI runners share addresses, so they run into GitHub's anonymous rate limit.
+    if (token := os.environ.get("GITHUB_TOKEN")) and url.startswith("https://api.github.com/"):
+        request.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(request, timeout=60) as response:
         return response.read()
 
 

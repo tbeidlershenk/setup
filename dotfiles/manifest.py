@@ -1,6 +1,6 @@
 """dotfiles.manifest: loads modules/*/module.toml and resolves per-OS values.
 
-A `module.toml` value for `src`/`dest` is either a plain string (used as-is
+A `module.toml` value for `src`/`dest`/`check` is either a plain string (used as-is
 on every OS) or a table with per-OS keys, e.g. `src.macos = "..."`,
 `src.linux = "..."`, `src.windows = "..."` — the key matching the current OS
 wins. M1 only has modules with plain strings; the per-OS table support is
@@ -88,7 +88,7 @@ def load_module(module_dir: Path) -> Module:
     software = [
         SoftwareEntry(
             name=entry["name"],
-            check=entry["check"],
+            check=resolve_for_os(entry["check"]),
             install_commands={os_name: entry[os_name] for os_name in _OS_NAMES if os_name in entry},
             manual_url=entry.get("manual_url"),
             requires=entry.get("requires"),

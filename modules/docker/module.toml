@@ -1,0 +1,11 @@
+id = "docker"
+description = "Docker Engine with Compose (Docker Desktop on macOS and Windows)"
+
+# Linux: joining the docker group lets you run docker without sudo; it is equivalent to root.
+[[software]]
+name = "Docker"
+check = "docker --version"
+macos = "brew install --cask docker-desktop"
+linux = 'python3 -m dotfiles.apt docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin --repo docker --uri https://download.docker.com/linux/{id} --key https://download.docker.com/linux/{id}/gpg --suite {codename} --component stable && sudo usermod -aG docker "$(id -un)"'
+windows = "winget install --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id Docker.DockerDesktop"
+manual_url = "https://docs.docker.com/get-started/get-docker/"

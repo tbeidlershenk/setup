@@ -15,32 +15,32 @@ def _write_module(tmp_path, name, module_toml):
 
 
 def test_doctor_reports_ok_after_apply(fake_home, capsys):
-    apply_modules(MODULES_DIR, ["vim"])
-    ok = doctor_modules(MODULES_DIR, ["vim"])
+    apply_modules(MODULES_DIR, ["readline"])
+    ok = doctor_modules(MODULES_DIR, ["readline"])
     out = capsys.readouterr().out
     assert ok is True
-    assert "vim: ~/.vimrc ok" in out
+    assert "readline: ~/.inputrc ok" in out
     assert "0 drift, 0 missing" in out
 
 
 def test_doctor_reports_missing_when_never_applied(fake_home, capsys):
-    ok = doctor_modules(MODULES_DIR, ["vim"])
+    ok = doctor_modules(MODULES_DIR, ["readline"])
     out = capsys.readouterr().out
     assert ok is False
-    assert "vim: ~/.vimrc missing" in out
+    assert "readline: ~/.inputrc missing" in out
     assert "0 ok, 0 drift, 1 missing" in out
 
 
 def test_doctor_reports_drift_when_destination_bytes_differ(fake_home, capsys):
-    apply_modules(MODULES_DIR, ["vim"])
-    dest = fake_home / ".vimrc"
+    apply_modules(MODULES_DIR, ["readline"])
+    dest = fake_home / ".inputrc"
     dest.write_text("this is hand-edited and no longer matches the repo\n")
 
-    ok = doctor_modules(MODULES_DIR, ["vim"])
+    ok = doctor_modules(MODULES_DIR, ["readline"])
     out = capsys.readouterr().out
 
     assert ok is False
-    assert "vim: ~/.vimrc drift (differs from repo)" in out
+    assert "readline: ~/.inputrc drift (differs from repo)" in out
     assert "0 ok, 1 drift, 0 missing" in out
 
 
@@ -155,23 +155,23 @@ def test_doctor_resolves_per_os_src_and_dest_on_this_machine(fake_home, capsys):
 
 
 def test_doctor_colors_statuses_only_on_tty_without_no_color(fake_home, capsys, monkeypatch):
-    apply_modules(MODULES_DIR, ["vim", "bash"])
+    apply_modules(MODULES_DIR, ["readline", "bash"])
     (fake_home / ".bashrc").write_text("hand-edited\n")
     (fake_home / ".bash_profile").unlink()
     monkeypatch.delenv("NO_COLOR", raising=False)
     monkeypatch.setattr("sys.stdout.isatty", lambda: True)
 
-    doctor_modules(MODULES_DIR, ["vim", "bash"])
+    doctor_modules(MODULES_DIR, ["readline", "bash"])
     out = capsys.readouterr().out
-    assert "vim: ~/.vimrc \033[32mok\033[0m" in out
+    assert "readline: ~/.inputrc \033[32mok\033[0m" in out
     assert "bash: ~/.bashrc \033[33mdrift (differs from repo)\033[0m" in out
     assert "bash: ~/.bash_profile \033[31mmissing\033[0m" in out
 
     monkeypatch.setenv("NO_COLOR", "1")
-    doctor_modules(MODULES_DIR, ["vim", "bash"])
+    doctor_modules(MODULES_DIR, ["readline", "bash"])
     assert "\033[" not in capsys.readouterr().out
 
     monkeypatch.delenv("NO_COLOR")
     monkeypatch.setattr("sys.stdout.isatty", lambda: False)
-    doctor_modules(MODULES_DIR, ["vim", "bash"])
+    doctor_modules(MODULES_DIR, ["readline", "bash"])
     assert "\033[" not in capsys.readouterr().out

@@ -12,6 +12,15 @@ from dotfiles.manifest import SoftwareEntry, load_with_dependencies
 from dotfiles.platform import command_env, current_os, install_command_for
 
 
+HOMEBREW_INSTALL = (
+    '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
+)
+
+
+def needs_homebrew(install_cmd: str, home: Path) -> bool:
+    return install_cmd.startswith("brew ") and not shutil.which("brew", path=command_env(home)["PATH"])
+
+
 def is_installed(software: SoftwareEntry, home: Path) -> bool:
     result = subprocess.run(software.check, shell=True, capture_output=True, env=command_env(home))
     return result.returncode == 0
@@ -33,6 +42,10 @@ def install_software(label: str, software: SoftwareEntry, home: Path, repo_dir: 
 
     if software.requires and shutil.which(software.requires, path=command_env(home)["PATH"]) is None:
         print(f"{label} skipped (needs `{software.requires}` on PATH)")
+        return "incomplete"
+
+    if needs_homebrew(install_cmd, home):
+        print(f"{label} needs Homebrew. Install it, then run this again:\n  {HOMEBREW_INSTALL}")
         return "incomplete"
 
     # flush: the installer writes straight to our stdout, so keep the order when piped

@@ -4,3 +4,11 @@ description = "minimal vim config (.vimrc)"
 [[files]]
 src = "vimrc"
 dest = "~/.vimrc"
+
+[[software]]
+name = "Vim"
+check = "vim --version"
+macos = "brew install vim"
+linux = "python3 -m dotfiles.apt vim"
+windows = "winget install --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id vim.vim"
+manual_url = "https://www.vim.org/download.php"

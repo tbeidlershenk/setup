@@ -6,3 +6,11 @@ src.macos = "config.macos"
 src.linux = "config.linux"
 src.windows = "config.windows"
 dest = "~/.ssh/config"
+
+[[software]]
+name = "OpenSSH client"
+check = "ssh -V"
+macos = "brew install openssh"
+linux = "python3 -m dotfiles.apt openssh-client"
+windows = "winget install --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id Microsoft.OpenSSH.Preview"
+manual_url = "https://www.openssh.com/portable.html"
