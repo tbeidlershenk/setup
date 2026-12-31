@@ -1,7 +1,7 @@
 # Status: setup
 
 ## Current state
-M1-M7 are checked. M8 (bootstrap) is built and tested in CI from the checkout; its last check, fetching it with `curl`, needs the repo to be public. M9 (CI) covers the bootstrap too.
+All milestones (M1-M9) are checked. The repo is public, and the README's one-liner was run for real in clean Ubuntu and Debian containers. The PowerShell one is tested in CI from the checkout, not yet fetched with `irm`.
 
 Thirteen modules: `bash`, `claude`, `docker`, `gh`, `git`, `multipass`, `readline`, `scripts`, `ssh`, `starship`, `vim`, `vscode`, `wezterm`. `install <module ...>` sets each up completely, on every OS, through apt/snap, brew, or winget.
 
@@ -10,7 +10,8 @@ Thirteen modules: `bash`, `claude`, `docker`, `gh`, `git`, `multipass`, `readlin
 GitHub Actions installs every module for real on each push, on clean Ubuntu 24.04 and Debian 13 containers, macOS, and Windows, then checks that `doctor` is clean and a second install changes nothing. Gaps are listed in `PLAN.md` under M9 and Risks & open questions. The user's own machines haven't been tried yet.
 
 ## Next steps
-- The user makes the repo public. Then run the README's one-liner on a clean machine, and check off M8 and M9.
+- The user runs the bootstrap on their own machines; fix what that turns up. Most likely gaps: Vim on Windows, and Multipass on macOS (see Risks & open questions and M9 in `PLAN.md`).
+- No further milestones are planned.
 
 ## History
 Session history lives in the git log, not in this file. For what happened and when:
