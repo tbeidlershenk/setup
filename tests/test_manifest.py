@@ -38,7 +38,7 @@ def test_load_modules_default_loads_all_modules():
     modules = load_modules(MODULES_DIR)
     names = {m.name for m in modules}
     assert names == {
-        "bash", "readline", "vim", "starship", "wezterm", "claude", "git", "ssh", "vscode",
+        "bash", "vim", "starship", "wezterm", "claude", "git", "ssh", "vscode",
         "scripts", "gh", "docker", "multipass",
     }
 
@@ -125,3 +125,10 @@ def test_software_check_can_vary_by_os(tmp_path, monkeypatch):
     monkeypatch.setattr("setup.manifest.current_os", lambda: "windows")
     [software] = load_module(tmp_path / "a").software
     assert software.check == "w"
+
+
+def test_winget_never_upgrades_software_that_is_already_installed():
+    for module in load_modules(MODULES_DIR):
+        for software in module.software:
+            command = software.install_commands["windows"]
+            assert "winget install" not in command or "--no-upgrade" in command, software.name

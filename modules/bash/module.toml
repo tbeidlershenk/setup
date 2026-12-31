@@ -1,5 +1,5 @@
 id = "bash"
-description = "bash shell config (bashrc + bash_profile)"
+description = "Bash and its config, including line editing (.bashrc, .bash_profile, .inputrc)"
 
 [[files]]
 src = "bashrc"
@@ -9,6 +9,11 @@ dest = "~/.bashrc"
 src = "bash_profile"
 dest = "~/.bash_profile"
 
+# Line editing: history search, completion, and word movement.
+[[files]]
+src = "inputrc"
+dest = "~/.inputrc"
+
 # On Windows, bash comes with Git for Windows (Git Bash).
 [[software]]
 name = "Bash"
@@ -17,5 +22,5 @@ check.linux = "bash --version"
 check.windows = "git --version"
 macos = "brew install bash"
 linux = "python3 -m setup.apt bash"
-windows = "winget install --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id Git.Git"
+windows = "winget install --no-upgrade --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id Git.Git"
 manual_url = "https://git-scm.com/downloads"

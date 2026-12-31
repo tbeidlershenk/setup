@@ -7,5 +7,5 @@ name = "Docker"
 check = "docker --version"
 macos = "brew install --cask docker-desktop"
 linux = 'python3 -m setup.apt docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin --repo docker --uri https://download.docker.com/linux/{id} --key https://download.docker.com/linux/{id}/gpg --suite {codename} --component stable && sudo usermod -aG docker "$(id -un)"'
-windows = "winget install --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id Docker.DockerDesktop"
+windows = "winget install --no-upgrade --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id Docker.DockerDesktop"
 manual_url = "https://docs.docker.com/get-started/get-docker/"

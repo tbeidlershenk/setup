@@ -40,7 +40,7 @@ jobs:
       # Every module except multipass, whose snap can't run in a container.
       - run: >
           tests/verify_in_container.sh ${{ matrix.image }}
-          bash claude docker gh git readline scripts ssh starship vim vscode wezterm
+          bash claude docker gh git scripts ssh starship vim vscode wezterm
 
   # Real machines, with some tools preinstalled.
   install:
@@ -51,7 +51,7 @@ jobs:
           - { os: ubuntu-24.04, modules: multipass }
           # Not multipass: its installer refuses to run on GitHub's virtual Macs.
           - os: macos-latest
-            modules: bash claude docker gh git readline scripts ssh starship vim vscode wezterm
+            modules: bash claude docker gh git scripts ssh starship vim vscode wezterm
           - { os: windows-latest, modules: "" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30

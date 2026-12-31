@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from setup.apply import apply_modules
 from setup.doctor import doctor_modules
 from setup.platform import current_os
@@ -14,33 +16,41 @@ def _write_module(tmp_path, name, module_toml):
     return module_dir.parent  # the modules dir containing it
 
 
-def test_doctor_reports_ok_after_apply(fake_home, capsys):
-    apply_modules(MODULES_DIR, ["readline"])
-    ok = doctor_modules(MODULES_DIR, ["readline"])
+@pytest.fixture
+def files_only(tmp_path):
+    """A modules directory with one module that has a file and no software."""
+    modules_dir = _write_module(tmp_path, "notes", '[[files]]\nsrc = "notes"\ndest = "~/.notes"\n')
+    (modules_dir / "notes" / "notes").write_text("notes\n")
+    return modules_dir
+
+
+def test_doctor_reports_ok_after_apply(fake_home, files_only, capsys):
+    apply_modules(files_only, ["notes"])
+    ok = doctor_modules(files_only, ["notes"])
     out = capsys.readouterr().out
     assert ok is True
-    assert "readline: ~/.inputrc ok" in out
+    assert "notes: ~/.notes ok" in out
     assert "0 drift, 0 missing" in out
 
 
-def test_doctor_reports_missing_when_never_applied(fake_home, capsys):
-    ok = doctor_modules(MODULES_DIR, ["readline"])
+def test_doctor_reports_missing_when_never_applied(fake_home, files_only, capsys):
+    ok = doctor_modules(files_only, ["notes"])
     out = capsys.readouterr().out
     assert ok is False
-    assert "readline: ~/.inputrc missing" in out
+    assert "notes: ~/.notes missing" in out
     assert "0 ok, 0 drift, 1 missing" in out
 
 
-def test_doctor_reports_drift_when_destination_bytes_differ(fake_home, capsys):
-    apply_modules(MODULES_DIR, ["readline"])
-    dest = fake_home / ".inputrc"
+def test_doctor_reports_drift_when_destination_bytes_differ(fake_home, files_only, capsys):
+    apply_modules(files_only, ["notes"])
+    dest = fake_home / ".notes"
     dest.write_text("this is hand-edited and no longer matches the repo\n")
 
-    ok = doctor_modules(MODULES_DIR, ["readline"])
+    ok = doctor_modules(files_only, ["notes"])
     out = capsys.readouterr().out
 
     assert ok is False
-    assert "readline: ~/.inputrc drift (differs from repo)" in out
+    assert "notes: ~/.notes drift (differs from repo)" in out
     assert "0 ok, 1 drift, 0 missing" in out
 
 
@@ -155,25 +165,25 @@ def test_doctor_resolves_per_os_src_and_dest_on_this_machine(fake_home, capsys):
 
 
 def test_doctor_colors_statuses_only_on_tty_without_no_color(fake_home, capsys, monkeypatch):
-    apply_modules(MODULES_DIR, ["readline", "bash"])
+    apply_modules(MODULES_DIR, ["bash"])
     (fake_home / ".bashrc").write_text("hand-edited\n")
     (fake_home / ".bash_profile").unlink()
     monkeypatch.delenv("NO_COLOR", raising=False)
     monkeypatch.setattr("sys.stdout.isatty", lambda: True)
 
-    doctor_modules(MODULES_DIR, ["readline", "bash"])
+    doctor_modules(MODULES_DIR, ["bash"])
     out = capsys.readouterr().out
-    assert "readline: ~/.inputrc \033[32mok\033[0m" in out
+    assert "bash: ~/.inputrc \033[32mok\033[0m" in out
     assert "bash: ~/.bashrc \033[33mdrift (differs from repo)\033[0m" in out
     assert "bash: ~/.bash_profile \033[31mmissing\033[0m" in out
 
     monkeypatch.setenv("NO_COLOR", "1")
-    doctor_modules(MODULES_DIR, ["readline", "bash"])
+    doctor_modules(MODULES_DIR, ["bash"])
     assert "\033[" not in capsys.readouterr().out
 
     monkeypatch.delenv("NO_COLOR")
     monkeypatch.setattr("sys.stdout.isatty", lambda: False)
-    doctor_modules(MODULES_DIR, ["readline", "bash"])
+    doctor_modules(MODULES_DIR, ["bash"])
     assert "\033[" not in capsys.readouterr().out
 
 

@@ -7,7 +7,7 @@ name = "GitHub CLI"
 check = "gh --version"
 macos = "brew install gh"
 linux = "python3 -m setup.apt gh"
-windows = "winget install --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id GitHub.cli"
+windows = "winget install --no-upgrade --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id GitHub.cli"
 manual_url = "https://cli.github.com"
 
 [[logins]]

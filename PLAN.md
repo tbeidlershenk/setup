@@ -276,3 +276,5 @@ Two different axes, two different mechanisms:
 - 2026-12-31: Renamed from `dotfiles` to `setup` (user decision): the repo, command, clone folder (`~/dev/setup`), Python package, `SETUP_*` variables, and backup folder (`~/.setup-backups`). The entry point is `main.py`, because Python tools treat a top-level `setup.py` as a package build script. Milestones and log entries above keep the old names.
 - 2026-12-31: Added `remove` (user request). It clears config only, not software: programs may be used by other things, and the package managers already uninstall them.
 - 2026-12-31: On Windows, `bootstrap.sh` run in Git Bash hands over to `bootstrap.ps1`, so both one-liners set up every Windows shell.
+- 2026-12-31: Merged `readline` into `bash` (user decision): nobody wants one without the other.
+- 2026-12-31: `winget install` runs with `--no-upgrade`. Without it, winget upgrades a program that is already installed, which could change software a work machine manages itself whenever our `check` can't see it.

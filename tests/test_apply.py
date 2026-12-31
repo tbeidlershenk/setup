@@ -15,7 +15,7 @@ _VSCODE_DEST_DIR = {
 EXPECTED = {
     ".bashrc": MODULES_DIR / "bash" / "bashrc",
     ".bash_profile": MODULES_DIR / "bash" / "bash_profile",
-    ".inputrc": MODULES_DIR / "readline" / "inputrc",
+    ".inputrc": MODULES_DIR / "bash" / "inputrc",
     ".vimrc": MODULES_DIR / "vim" / "vimrc",
 }
 
@@ -55,7 +55,7 @@ def test_apply_default_applies_all_modules(fake_home):
 
 
 def test_apply_named_modules(fake_home):
-    apply_modules(MODULES_DIR, ["bash", "readline", "vim"])
+    apply_modules(MODULES_DIR, ["bash", "vim"])
     _assert_all_applied(fake_home)
 
 
@@ -96,7 +96,7 @@ def test_apply_replaces_dangling_symlink_with_real_file(fake_home):
 def test_apply_skips_identical_and_copies_differing(fake_home, monkeypatch):
     import shutil
 
-    apply_modules(MODULES_DIR, ["vim", "readline"])
+    apply_modules(MODULES_DIR, ["vim", "bash"])
     identical = fake_home / ".vimrc"
     differing = fake_home / ".inputrc"
     differing.write_text("stale\n")
@@ -112,9 +112,9 @@ def test_apply_skips_identical_and_copies_differing(fake_home, monkeypatch):
         return real_copy2(src, dst, *args, **kwargs)
 
     monkeypatch.setattr(shutil, "copy2", fake_copy2)
-    apply_modules(MODULES_DIR, ["vim", "readline"])
+    apply_modules(MODULES_DIR, ["vim", "bash"])
     assert copied == [differing]
-    assert filecmp.cmp(differing, MODULES_DIR / "readline" / "inputrc", shallow=False)
+    assert filecmp.cmp(differing, MODULES_DIR / "bash" / "inputrc", shallow=False)
     assert filecmp.cmp(identical, MODULES_DIR / "vim" / "vimrc", shallow=False)
 
 

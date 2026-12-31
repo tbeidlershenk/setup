@@ -30,6 +30,8 @@ setup remove git           # delete the config files, but keep the software
 setup doctor               # show what's missing or differs from the repo
 ```
 
+`install` leaves software that is already there alone, however it was installed: it never upgrades or replaces it. On a machine where software must come from somewhere else, use `apply`, which never installs anything.
+
 On macOS, `install` needs [Homebrew](https://brew.sh). Linux uses apt and snap, and Windows uses winget.
 
 Files that would be overwritten or removed are first saved in `~/.setup-backups/`. Settings for one machine go in files this repo never touches: `~/.bashrc.local`, `~/.gitconfig.local`, and `~/.ssh/config.local`.
@@ -38,13 +40,12 @@ Files that would be overwritten or removed are first saved in `~/.setup-backups/
 
 | Module | What it sets up |
 |---|---|
-| `bash` | Bash, or Git Bash on Windows |
+| `bash` | Bash, or Git Bash on Windows, with prompt, history, and line-editing settings |
 | `claude` | Claude Code and its global settings |
 | `docker` | Docker Engine with Compose on Linux, Docker Desktop elsewhere |
 | `gh` | GitHub CLI and sign-in, which git then uses |
 | `git` | Git |
 | `multipass` | Multipass, for Ubuntu VMs |
-| `readline` | Line-editing settings for Bash and other tools |
 | `scripts` | `bw-backup` and `bw-ssh-key`, with the Bitwarden CLI |
 | `ssh` | OpenSSH client |
 | `starship` | Starship prompt |

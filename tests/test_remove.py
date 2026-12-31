@@ -26,7 +26,7 @@ def test_remove_backs_up_everything_it_deletes_and_nothing_else_changes(fake_hom
     kept = {name: data for name, data in after.items() if not name.startswith(prefix)}
     backed_up = {name.removeprefix(prefix): data for name, data in after.items() if name.startswith(prefix)}
     # bash is a dependency of both, and stays.
-    assert set(kept) == {".bashrc", ".bash_profile", ".bashrc.local"}
+    assert set(kept) == {".bashrc", ".bash_profile", ".inputrc", ".bashrc.local"}
     assert kept | backed_up == before
     assert backed_up[".config/starship.toml"] == b"edited by hand\n"
     assert f"{len(backed_up)} files removed, 0 failed" in capsys.readouterr().out
@@ -39,14 +39,14 @@ def test_removing_again_does_nothing(fake_home, capsys):
 
 
 def test_file_stays_if_it_cannot_be_backed_up(fake_home, monkeypatch, capsys):
-    apply_modules(MODULES_DIR, ["vim", "readline"])
+    apply_modules(MODULES_DIR, ["vim", "bash"])
 
     def fail_for_vim(dest, home, backup_dir):
         if dest.name == ".vimrc":
             raise OSError("disk full")
 
     monkeypatch.setattr("setup.remove.back_up", fail_for_vim)
-    assert remove_modules(MODULES_DIR, ["vim", "readline"]) is False
+    assert remove_modules(MODULES_DIR, ["vim", "bash"]) is False
     assert (fake_home / ".vimrc").is_file()
     assert not (fake_home / ".inputrc").exists()
     assert "could not remove ~/.vimrc: disk full" in capsys.readouterr().out
@@ -60,7 +60,7 @@ def test_symlink_is_removed_but_not_its_target(fake_home):
         (fake_home / ".inputrc").symlink_to(fake_home / "missing")
     except OSError:
         pytest.skip("symlink creation not permitted on this machine")
-    assert remove_modules(MODULES_DIR, ["vim", "readline"]) is True
+    assert remove_modules(MODULES_DIR, ["vim", "bash"]) is True
     assert target.read_text() == "keep\n"
     assert not (fake_home / ".vimrc").is_symlink() and not (fake_home / ".inputrc").is_symlink()
     [backup] = (p for p in (fake_home / ".setup-backups").rglob("*") if p.is_file())
