@@ -35,13 +35,16 @@ class _FakeCompleted:
 def _make_fake_run(install_calls, check_ok=False, install_ok=True):
     """subprocess.run fake. install.py calls `check` with capture_output=True and the OS
     install command without it, so that kwarg is what tells the fake which call is which
-    — not the command text — matching the real implementation exactly.
+    — not the command text — matching the real implementation exactly. Once an install
+    succeeds, `check` passes.
     """
+    state = {"installed": check_ok}
 
     def fake_run(cmd, shell=False, capture_output=False, **kwargs):
         if capture_output:
-            return _FakeCompleted(returncode=0 if check_ok else 1)
+            return _FakeCompleted(returncode=0 if state["installed"] else 1)
         install_calls.append(cmd)
+        state["installed"] = install_ok
         return _FakeCompleted(returncode=0 if install_ok else 1)
 
     return fake_run
@@ -79,7 +82,7 @@ def test_install_with_no_os_command_prints_manual_url_and_skips_subprocess(
     ok = install_modules(modules_dir, ["fake"])
     out = capsys.readouterr().out
 
-    assert ok is True
+    assert ok is False  # not fully installed, so not a success
     assert install_calls == []  # never ran an install command for a missing OS entry
     assert "fake: FakeTool has no install command for linux" in out
     assert "manual: https://example.invalid/faketool" in out
@@ -123,7 +126,7 @@ def test_install_skips_software_whose_required_command_is_missing(
     modules_dir = _write_module(tmp_path, "fake", toml)
     monkeypatch.setattr("dotfiles.install.current_os", lambda: "macos")
     monkeypatch.setattr(
-        "dotfiles.install.shutil.which", lambda cmd: f"/bin/{cmd}" if on_path else None
+        "dotfiles.install.shutil.which", lambda cmd, path: f"/bin/{cmd}" if on_path else None
     )
     install_calls = []
     monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(install_calls))
@@ -131,6 +134,49 @@ def test_install_skips_software_whose_required_command_is_missing(
     ok = install_modules(modules_dir, ["fake"])
     out = capsys.readouterr().out
 
-    assert ok is True
+    assert ok is on_path
     assert install_calls == (["brew install faketool"] if on_path else [])
     assert ("FakeTool skipped (needs `fakehost` on PATH)" in out) is not on_path
+
+
+def test_install_detects_software_still_missing_after_a_successful_command(
+    fake_home, tmp_path, monkeypatch, capsys
+):
+    modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
+    monkeypatch.setattr("dotfiles.install.current_os", lambda: "macos")
+    monkeypatch.setattr(
+        "dotfiles.install.subprocess.run",
+        lambda cmd, capture_output=False, **kwargs: _FakeCompleted(1 if capture_output else 0),
+    )
+    assert install_modules(modules_dir, ["fake"]) is False
+    out = capsys.readouterr().out
+    assert "still fails" in out
+    assert "incomplete: fake: FakeTool" in out
+
+
+def test_install_also_installs_dependencies_and_files_then_changes_nothing(
+    fake_home, monkeypatch, capsys
+):
+    install_calls = []
+    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(install_calls))
+    (fake_home / ".bashrc").write_text("mine\n")
+
+    assert install_modules(MODULES_DIR, ["starship"]) is True
+    out = capsys.readouterr().out
+    assert "also installing dependencies: bash" in out
+    assert len(install_calls) == 1
+    assert (fake_home / ".config" / "starship.toml").is_file()
+    assert (fake_home / ".bash_profile").is_file()
+    [backup_dir] = (fake_home / ".dotfiles-backups").iterdir()
+    assert (backup_dir / ".bashrc").read_text() == "mine\n"
+
+    assert install_modules(MODULES_DIR, ["starship"]) is True
+    assert "0 installed, 0 files written, 0 incomplete" in capsys.readouterr().out
+    assert len(install_calls) == 1
+    assert list((fake_home / ".dotfiles-backups").iterdir()) == [backup_dir]
+
+
+def test_failed_software_does_not_stop_the_files(fake_home, monkeypatch):
+    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run([], install_ok=False))
+    assert install_modules(MODULES_DIR, ["starship"]) is False
+    assert (fake_home / ".config" / "starship.toml").is_file()

@@ -1,6 +1,14 @@
 from pathlib import Path
 
-from dotfiles.manifest import load_module, load_modules, resolve_for_os, resolved_files
+import pytest
+
+from dotfiles.manifest import (
+    load_module,
+    load_modules,
+    load_with_dependencies,
+    resolve_for_os,
+    resolved_files,
+)
 from dotfiles.platform import current_os
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
@@ -70,3 +78,31 @@ def test_resolved_files_expands_dirs_into_individual_files():
     assert {f.dest for f in files} == expected_dests
     for f in files:
         assert f.src.is_file()
+
+
+def _write_modules(tmp_path, depends):
+    for name, needs in depends.items():
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "module.toml").write_text(f"depends = {needs}\n")
+    return tmp_path
+
+
+def test_dependencies_come_first_and_only_once(tmp_path):
+    modules_dir = _write_modules(tmp_path, {"a": ["b", "c"], "b": ["d"], "c": ["d"], "d": [], "e": []})
+    assert [m.name for m in load_with_dependencies(modules_dir, ["a", "d"])] == ["d", "b", "c", "a"]
+
+
+def test_circular_dependency_is_an_error(tmp_path):
+    modules_dir = _write_modules(tmp_path, {"a": ["b"], "b": ["a"]})
+    with pytest.raises(ValueError, match="circular dependency: a -> b -> a"):
+        load_with_dependencies(modules_dir, ["a"])
+
+
+def test_unknown_module_is_an_error():
+    with pytest.raises(ValueError, match="unknown module: nope .*available: bash"):
+        load_modules(MODULES_DIR, ["vim", "nope"])
+
+
+def test_every_real_module_has_valid_dependencies_and_a_description():
+    names = [m.name for m in load_modules(MODULES_DIR)]
+    assert all(m.description for m in load_with_dependencies(MODULES_DIR, names))

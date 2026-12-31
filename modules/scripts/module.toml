@@ -1,5 +1,6 @@
 id = "scripts"
 description = "Standalone command-line scripts, installed as commands in ~/.local/bin"
+depends = ["bash"]
 
 [[scripts]]
 name = "bw-backup"

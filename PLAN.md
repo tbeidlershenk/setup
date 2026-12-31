@@ -19,7 +19,7 @@ Configuration for the terminal, editor, shell, git, and ssh is currently copy-pa
 ## Scope
 ### Goals
 - A generic module system: one manifest format (`module.toml`) that declares files to copy (optionally with per-OS source and/or destination) and software the module needs (checked and, where possible, installed per-OS).
-- Three CLI commands: `apply` (copy files), `install` (install missing software), `doctor` (report file drift + software status, with manual-install pointers for anything restricted or unavailable).
+- Three CLI commands: `apply` (copy files), `install` (install modules completely: dependencies, software, files), `doctor` (report file drift + software status, with manual-install pointers for anything unavailable).
 - Modules for all nine dot-directories the user asked for: wezterm (+ bundled Geist Mono font, merged in from `terminal-kit`), bash, readline, starship, `.claude` (global settings), `.vscode` (user settings/keybindings), `.ssh` (shareable config only), `.gitconfig` (+ fixing credential caching per OS), `.vim`.
 - A standard, declarative way to express "this needs software X" once per module, resolved to the right command on brew/winget/apt (or a manual pointer) — this *is* the "package manager standardization" the user asked about; it does not need its own module.
 - A convention for machine-specific differences that doesn't require installer code: text configs the target app itself parses (bash, ssh, git) get an `include`/`source` line baked into the tracked file, pointing at an untracked sibling (`~/.bashrc.local`, `~/.ssh/config.local`, `~/.gitconfig.local`) that `apply` never touches. `.claude/settings.json` uses Claude Code's own native `settings.local.json`.
@@ -120,11 +120,11 @@ description = "Export an encrypted, re-importable Bitwarden vault backup"
 ```
 Each is copied to `~/.local/bin/<name>` (put on PATH by the `bash` module) and made executable. Scripts start with a few `sh` lines that run the file with the first Python 3.11+ found among `python3`, `python` and `py`.
 
-**`apply <module...>`** (default: all modules) resolves each file/dir for the current OS, creates parent directories, and copies bytes from the repo to the destination. Pure copy, so it's trivially idempotent — re-running produces the same bytes every time.
+**`apply [module...]`** resolves each file/dir for the current OS, creates parent directories, backs up any existing file that differs to `~/.dotfiles-backups/<timestamp>/`, and copies bytes from the repo to the destination. Identical files are skipped, so re-running changes nothing. With no names, `apply` and `install` list the modules and ask.
 
-**`doctor [module...]`**: for every resolved file, reports `ok` (bytes match the repo), `drift` (destination exists and differs — shown so you can look before the next `apply` clobbers it, since there's no backup), or `missing`. For every `[[software]]` entry, runs `check`; reports `installed` or `missing`, and for `missing` always prints the manual pointer alongside whatever OS install command would be used, so it's useful even on a machine where `install` isn't allowed to run anything.
+**`doctor [module...]`**: for every resolved file, reports `ok` (bytes match the repo), `drift` (destination exists and differs — shown so you can look before the next `apply` replaces it), or `missing`. For every `[[software]]` entry, runs `check`; reports `installed` or `missing`, and for `missing` always prints the manual pointer alongside whatever OS install command would be used, so it's useful even on a machine where `install` isn't allowed to run anything.
 
-**`install [module...]`**: for every `missing` software entry, runs that OS's install command (or, with no entry for this OS, just prints the `manual_url` instead of guessing). An entry may set `requires = "<command>"`; if that command isn't on `PATH`, the entry is skipped, not failed.
+**`install [module...]`** resolves `depends`, then for every `[[software]]` entry runs `check` and, if missing, that OS's install command, and re-runs `check` to confirm. It then copies the modules' files as `apply` does. Software with no command for this OS (prints `manual_url`), with its `requires` command missing from `PATH`, or that fails to install is reported as incomplete; the rest still goes ahead, and the exit code is 1. Checks run with `~/.local/bin`, Homebrew, and the Windows registry's PATH included, so new software is found without a new shell.
 
 **Machine-specific overrides** (the one feature that's genuinely cross-cutting, not per-module):
 - `bash`, `ssh`, `git` tracked files each source/include an untracked sibling (`~/.bashrc.local`, `~/.ssh/config.local`, `~/.gitconfig.local`) — baked into the file content itself, so `apply` needs no special-case code and the sibling file is never touched by this tool.
@@ -132,20 +132,20 @@ Each is copied to `~/.local/bin/<name>` (put on PATH by the `bash` module) and m
 - Everything else (OS-level, not machine-level, variance: git's `autocrlf`/`credential.helper`, ssh's `UseKeychain`, vscode's settings destination) is handled by the manifest's per-OS `src`/`dest` tables above.
 
 ## Interface
-`uv run --directory projects/dotfiles dotfiles.py <apply|install|doctor> [module ...]`. With no module names, all modules are selected. Example invocations:
+`uv run --directory projects/dotfiles dotfiles.py <apply|install|doctor> [module ...]`. With no module names, `doctor` checks all modules; `apply` and `install` list them and ask. Example invocations:
 - `dotfiles.py doctor` — report file drift and software status for every module.
 - `dotfiles.py apply git ssh` — copy only the `git` and `ssh` modules' files to their real destinations.
-- `dotfiles.py install` — install every module's missing software via the current OS's package manager (or print a manual pointer).
+- `dotfiles.py install starship` — install Starship, its config, and the `bash` module it depends on.
 
 ## Algorithm
 1. `platform.py` detects the current OS (`platform.system()` mapped to `macos`/`linux`/`windows`).
 2. `manifest.py` loads every `modules/*/module.toml` (or just the named ones), and for each `[[files]]`/`[[dirs]]`/`[[software]]` entry resolves the current-OS value: a per-OS table (`src.macos`, `dest.windows`, ...) wins when present, otherwise the plain key is used.
-3. `apply`: for each resolved file/dir, create destination parent directories and copy bytes from the repo (`shutil.copy2`/`copytree`-equivalent) — unconditional overwrite, no merge.
+3. `apply`: for each resolved file, create destination parent directories, back up a differing existing file, and copy bytes from the repo (`shutil.copy2`) — no merge.
 4. `doctor`: for each resolved file, compare destination bytes to source bytes → `ok` / `drift` / `missing`. For each resolved software entry, run its `check` command and classify `installed`/`missing`.
-5. `install`: for each `missing` software entry, run the resolved per-OS install command via `subprocess.run`; if there's no entry for the current OS, print `manual_url` instead and skip `subprocess` entirely.
+5. `install`: order the modules dependencies-first, install and re-check missing software, then do step 3 for all of them.
 
 ## Output
-`apply` lists the scripts it deployed under `Scripts on this machine (~/.local/bin):`, with a hint if that directory isn't on the current PATH; it prints nothing for modules without scripts.
+`apply` lists the scripts it deployed under `Scripts on this machine (~/.local/bin):`, with a hint if that directory isn't on the current PATH; it prints one line per file it backs up, and otherwise nothing for modules without scripts.
 
 `doctor` prints plain text to stdout, one line per file/software entry, grouped by module, e.g. `wezterm: wezterm.lua ok`, `git: ~/.gitconfig drift (differs from repo)`, `starship: Starship missing — manual: https://...`. `doctor` ends with a one-line summary count (`N ok, N drift, N missing`). Exit code is non-zero if `doctor` finds anything other than `ok`/`installed`, so it's scriptable.
 
@@ -166,10 +166,10 @@ Each is copied to `~/.local/bin/<name>` (put on PATH by the `bash` module) and m
 All copies, no symlinks, per the user's explicit requirement.
 
 ## Idempotency
-`apply` is a pure, deterministic copy from a tracked source to a fixed destination — no prompts, no randomness, no merging — so running it twice in a row produces byte-identical results both times. Drift (a destination hand-edited directly, bypassing the repo) isn't *prevented*, only *detected*: `doctor` diffs destination bytes against the repo source and reports it, so the next `apply` won't silently clobber something the user forgot about.
+`apply` is a deterministic copy from a tracked source to a fixed destination, with no merging, so running it twice gives byte-identical results and the second run writes and backs up nothing. Drift (a destination edited directly) isn't prevented, only detected: `doctor` reports it, and `apply` backs the edited file up before replacing it.
 
 ## Rollback
-None for MVP — explicitly out of scope per the user. `apply` overwrites the destination directly with no snapshot taken first. The only safety net is running `doctor` before `apply` on a machine you haven't applied to before, since it will show you that, e.g., the real `~/.gitconfig` differs from the repo's before that file gets overwritten. Recovery after an unwanted overwrite relies on the OS's own backups or, for files that were already tracked, `git log`/`git show` in this repo — not a feature this tool implements.
+No restore command. Every existing file that `apply` or `install` replaces is first copied to `~/.dotfiles-backups/<timestamp>/<path relative to home>` (directory mode 700); copy it back by hand to undo. Backups are never deleted automatically.
 
 ## Machine-specific overrides
 Two different axes, two different mechanisms:
@@ -191,11 +191,11 @@ Two different axes, two different mechanisms:
   - Deliverable: a `scripts` module holding `bw_backup.py` and `bw_ssh_key.py` (from the projects hub's `scripts` project), deployed as `bw-backup` and `bw-ssh-key` through a new `[[scripts]]` manifest table; `apply` lists them. They run on plain Python 3.11+, without `uv`.
   - Verify: `uv run pytest` passes; with `DOTFILES_HOME` set to a temp folder, `python3 dotfiles.py apply` prints the scripts section, both commands answer `--help` by name with `uv` off PATH, and `doctor scripts` reports both files `ok`.
 
-- [ ] M5: `install` installs a module completely
+- [x] M5: `install` installs a module completely
   - Deliverable: `install <module ...>` resolves dependencies, installs missing software, copies files, then re-checks and reports anything incomplete (non-zero exit). A new top-level `depends = ["bash"]` in `module.toml` names modules that must be installed first; only hard dependencies are listed. With no names, `install` and `apply` list the modules and prompt for a choice (exit with the list when there is no terminal) instead of selecting everything. `apply` stays files-only. Any existing file that differs is first copied to `~/.dotfiles-backups/<timestamp>/<path relative to home>` (directory mode 700). After each install, PATH is refreshed (`~/.local/bin`, Homebrew, the Windows registry) so later steps find new commands.
   - Verify: `uv run pytest` passes, covering dependency order, cycles, unknown names, backups, and the no-names prompt; `install starship` with a temporary `DOTFILES_HOME` also deploys `bash`, and a second run changes nothing and creates no backup.
 - [ ] M6: Every module owns its software
-  - Deliverable: add the missing `[[software]]` entries: Git (Git for Windows also supplies Git Bash, so it belongs to `bash` there), Vim, the OpenSSH client, and Claude Code. New modules: `docker`, `gh`, `multipass`. Dependencies: `starship`, `wezterm`, `scripts` -> `bash`; `gh` -> `git`. Every module installs the same way on every OS, through the preferred package manager: apt or snap on Linux, brew on macOS, winget on Windows. Linux targets Ubuntu and Debian/Raspberry Pi OS (64-bit): the distro's own apt package where it is good enough (Git, Vim, OpenSSH, `gh`), the vendor's signed apt repository for Docker, WezTerm, VS Code, and Claude Code (one small shared helper adds a repository and its key), and snap for Multipass. Starship and the Bitwarden CLI stay on verified GitHub releases on Linux, because neither has an apt package on Ubuntu 24.04 or an ARM64 snap. Docker's repository uses the same source and keyring paths as forge's Ansible role, so the two can't conflict. `winget` commands run without prompts. Fix the VS Code extension checks, which pipe to `grep` and so can't work under Windows' `cmd`.
+  - Deliverable: add the missing `[[software]]` entries: Git (Git for Windows also supplies Git Bash, so it belongs to `bash` there), Vim, the OpenSSH client, and Claude Code. New modules: `docker`, `gh`, `multipass`. Dependencies: `starship`, `wezterm`, `scripts` -> `bash`; `gh` -> `git`. Every module installs the same way on every OS, through the preferred package manager: apt or snap on Linux, brew on macOS, winget on Windows. Linux targets Ubuntu and Debian/Raspberry Pi OS (64-bit): the distro's own apt package where it is good enough (Git, Vim, OpenSSH, `gh`), the vendor's signed apt repository for Docker, WezTerm, VS Code, and Claude Code (one small shared helper adds a repository and its key), and snap for Multipass. Starship and the Bitwarden CLI stay on verified GitHub releases on Linux, because neither has an apt package on Ubuntu 24.04 or an ARM64 snap. Docker's repository uses the same source and keyring paths as forge's Ansible role, so the two can't conflict. `winget` commands run without prompts. On macOS without `brew`, print Homebrew's own install command instead of failing on each entry. Fix the VS Code extension checks, which pipe to `grep` and so can't work under Windows' `cmd`.
   - Verify: `uv run pytest` passes, including a test that every software entry has an install command on all three OSes; on a fresh Multipass VM, `install bash git gh docker vim claude wezterm vscode` succeeds, `doctor` on those modules is clean, and forge's `docker` role still applies afterwards.
 - [ ] M7: Secrets and logins, prompted in the terminal
   - Deliverable: a `[[secrets]]` table (`name`, `dest`, optional `multiline`). `install` prompts with hidden input when `dest` is missing, writes it with mode 600, and never prints, logs, or backs it up; Enter skips it. First use: the forge SSH key in the `ssh` module. `gh` runs `gh auth login` when not signed in, without leaving `~/.gitconfig` drifted. `doctor` reports whether a secret is present, never its value. `bw-ssh-key` stays as an optional script.

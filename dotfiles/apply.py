@@ -1,9 +1,12 @@
 """dotfiles.apply: copy resolved module files to their destinations."""
 import os
 import shutil
+from datetime import datetime
 from pathlib import Path
 
-from dotfiles.manifest import SCRIPTS_DEST, ScriptEntry, load_modules, resolved_files
+from dotfiles.manifest import SCRIPTS_DEST, Module, ScriptEntry, load_modules, resolved_files
+
+BACKUPS_DIR = ".dotfiles-backups"  # under home; one timestamped directory per run
 
 
 def resolve_home() -> Path:
@@ -25,22 +28,47 @@ def same_content(src: Path, dest: Path) -> bool:
     return dest.is_file() and dest.read_bytes() == src.read_bytes()
 
 
+def back_up(dest: Path, home: Path, backup_dir: Path) -> None:
+    """Copy an existing file into this run's backup directory, keeping its path under home."""
+    root = home if dest.is_relative_to(home) else Path(dest.anchor)
+    copy = backup_dir / dest.relative_to(root)
+    # Private: the files backed up may hold tokens or host names.
+    (home / BACKUPS_DIR).mkdir(mode=0o700, parents=True, exist_ok=True)
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(dest, copy)
+    print(f"backed up {dest} to {copy}")
+
+
 def apply_modules(modules_dir: Path, names: list[str] | None = None) -> None:
+    apply_files(load_modules(modules_dir, names))
+
+
+def apply_files(modules: list[Module]) -> int:
+    """Copy the modules' files into place, backing up any existing file whose contents differ.
+    Returns how many files were written.
+    """
     home = resolve_home()
+    # Microseconds, so two quick runs can't overwrite each other's backups.
+    backup_dir = home / BACKUPS_DIR / datetime.now().strftime("%Y-%m-%d_%H%M%S_%f")
+    written = 0
     scripts = []
-    for module in load_modules(modules_dir, names):
+    for module in modules:
         for file_entry in resolved_files(module):
             dest_path = resolve_dest(file_entry.dest, home)
             dest_path.parent.mkdir(parents=True, exist_ok=True)
+            same = same_content(file_entry.src, dest_path)
+            if dest_path.is_file() and not same:
+                back_up(dest_path, home, backup_dir)
             # Replace any existing symlink (e.g. a dangling one left by an older symlinking
             # tool) with a real file, rather than letting copy2 write through it.
             if dest_path.is_symlink():
                 dest_path.unlink()
             # Skip identical files: nothing to do, and a running app (e.g. WezTerm holding
             # its fonts memory-mapped on Windows) can make overwriting them fail.
-            elif same_content(file_entry.src, dest_path):
+            elif same:
                 continue
             shutil.copy2(file_entry.src, dest_path)
+            written += 1
         for script in module.scripts:
             # Always set, even on an unchanged file: Windows and network-mounted checkouts
             # can lose the executable bit.
@@ -48,6 +76,7 @@ def apply_modules(modules_dir: Path, names: list[str] | None = None) -> None:
         scripts += module.scripts
     if scripts:
         print_scripts(scripts, home)
+    return written
 
 
 def print_scripts(scripts: list[ScriptEntry], home: Path) -> None:

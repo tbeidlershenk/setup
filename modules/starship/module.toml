@@ -1,5 +1,6 @@
 id = "starship"
 description = "Starship prompt config"
+depends = ["bash"]
 
 [[files]]
 src = "starship.toml"

@@ -1,5 +1,6 @@
 id = "wezterm"
 description = "WezTerm terminal config"
+depends = ["bash"]
 
 [[files]]
 src = "wezterm.lua"

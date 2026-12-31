@@ -60,6 +60,8 @@ class SoftwareEntry:
 class Module:
     name: str
     files: list[FileEntry]
+    description: str = ""
+    depends: list[str] = field(default_factory=list)  # modules this one doesn't work without
     dirs: list[DirEntry] = field(default_factory=list)
     software: list[SoftwareEntry] = field(default_factory=list)
     scripts: list[ScriptEntry] = field(default_factory=list)
@@ -102,7 +104,13 @@ def load_module(module_dir: Path) -> Module:
         for entry in data.get("scripts", [])
     ]
     return Module(
-        name=module_dir.name, files=files, dirs=dirs, software=software, scripts=scripts
+        name=module_dir.name,
+        files=files,
+        description=data.get("description", ""),
+        depends=data.get("depends", []),
+        dirs=dirs,
+        software=software,
+        scripts=scripts,
     )
 
 
@@ -122,6 +130,29 @@ def resolved_files(module: Module) -> list[FileEntry]:
 
 def load_modules(modules_dir: Path, names: list[str] | None = None) -> list[Module]:
     """Load the named modules (default: every module under modules_dir)."""
+    available = sorted(p.name for p in modules_dir.iterdir() if (p / "module.toml").is_file())
     if names is None:
-        names = sorted(p.name for p in modules_dir.iterdir() if (p / "module.toml").is_file())
+        names = available
+    unknown = [name for name in names if name not in available]
+    if unknown:
+        raise ValueError(f"unknown module: {', '.join(unknown)} (available: {', '.join(available)})")
     return [load_module(modules_dir / name) for name in names]
+
+
+def load_with_dependencies(modules_dir: Path, names: list[str]) -> list[Module]:
+    """Load the named modules and everything they depend on, dependencies first, no repeats."""
+    ordered: dict[str, Module] = {}
+
+    def visit(name: str, chain: list[str]) -> None:
+        if name in chain:
+            raise ValueError(f"circular dependency: {' -> '.join([*chain, name])}")
+        if name in ordered:
+            return
+        [module] = load_modules(modules_dir, [name])
+        for dependency in module.depends:
+            visit(dependency, [*chain, name])
+        ordered[name] = module
+
+    for name in names:
+        visit(name, [])
+    return list(ordered.values())

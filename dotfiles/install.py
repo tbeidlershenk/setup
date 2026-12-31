@@ -1,59 +1,79 @@
-"""dotfiles.install: installs missing [[software]] entries via the current OS's package
-manager. Never shells out to an unreviewed remote script: a software entry with no install
-command for the current OS only prints its manual_url, subprocess is never called for it.
+"""dotfiles.install: installs modules completely: dependencies, software, then files.
+
+Never shells out to an unreviewed remote script: a software entry with no install command for
+the current OS only prints its manual_url, subprocess is never called for it.
 """
 import shutil
 import subprocess
 from pathlib import Path
 
-from dotfiles.manifest import load_modules
-from dotfiles.platform import current_os, install_command_for
+from dotfiles.apply import apply_files, resolve_home
+from dotfiles.manifest import SoftwareEntry, load_with_dependencies
+from dotfiles.platform import command_env, current_os, install_command_for
 
 
-def install_modules(modules_dir: Path, names: list[str] | None = None) -> bool:
-    """Install every missing [[software]] entry for the named modules (default: all).
-    Returns True if nothing failed (a missing OS install command falls back to printing
-    manual_url, and an entry whose `requires` command isn't on PATH is skipped; neither
-    counts as a failure).
-    """
+def is_installed(software: SoftwareEntry, home: Path) -> bool:
+    result = subprocess.run(software.check, shell=True, capture_output=True, env=command_env(home))
+    return result.returncode == 0
+
+
+def install_software(label: str, software: SoftwareEntry, home: Path, repo_dir: Path) -> str:
+    """Install one entry if it's missing. Returns "already", "installed", or "incomplete"."""
+    if is_installed(software, home):
+        print(f"{label} already installed")
+        return "already"
+
     os_name = current_os()
-    counts = {"already": 0, "installed": 0, "failed": 0, "manual": 0, "skipped": 0}
+    install_cmd = install_command_for(software, os_name)
+    if install_cmd is None:
+        print(f"{label} has no install command for {os_name}")
+        if software.manual_url:
+            print(f"  manual: {software.manual_url}")
+        return "incomplete"
 
-    for module in load_modules(modules_dir, names):
+    if software.requires and shutil.which(software.requires, path=command_env(home)["PATH"]) is None:
+        print(f"{label} skipped (needs `{software.requires}` on PATH)")
+        return "incomplete"
+
+    # flush: the installer writes straight to our stdout, so keep the order when piped
+    print(f"{label} installing...", flush=True)
+    # cwd: the repo root, so `python3 -m dotfiles.github_release` resolves
+    result = subprocess.run(install_cmd, shell=True, cwd=repo_dir, env=command_env(home))
+    if is_installed(software, home):
+        print(f"{label} installed")
+        return "installed"
+    if result.returncode != 0:
+        print(f"{label} install failed (exit {result.returncode})")
+    else:
+        print(f"{label} install command succeeded, but `{software.check}` still fails")
+    return "incomplete"
+
+
+def install_modules(modules_dir: Path, names: list[str]) -> bool:
+    """Install the named modules and their dependencies. A problem with one piece of software
+    doesn't stop the rest. Returns True if everything is now in place.
+    """
+    home = resolve_home()
+    modules = load_with_dependencies(modules_dir, names)
+    added = [module.name for module in modules if module.name not in names]
+    if added:
+        print(f"also installing dependencies: {', '.join(added)}")
+
+    installed = 0
+    incomplete = []
+    for module in modules:
         for software in module.software:
-            check = subprocess.run(software.check, shell=True, capture_output=True)
-            if check.returncode == 0:
-                counts["already"] += 1
-                print(f"{module.name}: {software.name} already installed")
-                continue
+            label = f"{module.name}: {software.name}"
+            status = install_software(label, software, home, modules_dir.parent)
+            if status == "installed":
+                installed += 1
+            elif status == "incomplete":
+                incomplete.append(label)
 
-            install_cmd = install_command_for(software, os_name)
-            if install_cmd is None:
-                counts["manual"] += 1
-                print(f"{module.name}: {software.name} has no install command for {os_name}")
-                if software.manual_url:
-                    print(f"  manual: {software.manual_url}")
-                continue
-
-            if software.requires and shutil.which(software.requires) is None:
-                counts["skipped"] += 1
-                print(f"{module.name}: {software.name} skipped (needs `{software.requires}` on PATH)")
-                continue
-
-            # flush: the installer writes straight to our stdout, so keep the order when piped
-            print(f"{module.name}: installing {software.name}...", flush=True)
-            # cwd: the repo root, so `python3 -m dotfiles.github_release` resolves
-            result = subprocess.run(install_cmd, shell=True, cwd=modules_dir.parent)
-            if result.returncode == 0:
-                counts["installed"] += 1
-                print(f"{module.name}: {software.name} installed")
-            else:
-                counts["failed"] += 1
-                print(f"{module.name}: {software.name} install failed (exit {result.returncode})")
-
-    print(
-        f"{counts['already']} already installed, {counts['installed']} installed, "
-        f"{counts['failed']} failed, {counts['manual']} manual, "
-        f"{counts['skipped']} skipped"
-    )
-    return counts["failed"] == 0
+    written = apply_files(modules)
+    print(f"{installed} installed, {written} files written, {len(incomplete)} incomplete")
+    for label in incomplete:
+        print(f"  incomplete: {label}")
+    if installed or written:
+        print("Open a new shell to pick up the changes.")
+    return not incomplete

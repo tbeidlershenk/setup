@@ -107,7 +107,8 @@ def test_apply_skips_identical_and_copies_differing(fake_home, monkeypatch):
     def fake_copy2(src, dst, *args, **kwargs):
         if Path(dst) == identical:
             raise OSError("[WinError 1224] user-mapped section open")
-        copied.append(Path(dst))
+        if ".dotfiles-backups" not in Path(dst).parts:
+            copied.append(Path(dst))
         return real_copy2(src, dst, *args, **kwargs)
 
     monkeypatch.setattr(shutil, "copy2", fake_copy2)
@@ -115,3 +116,46 @@ def test_apply_skips_identical_and_copies_differing(fake_home, monkeypatch):
     assert copied == [differing]
     assert filecmp.cmp(differing, MODULES_DIR / "readline" / "inputrc", shallow=False)
     assert filecmp.cmp(identical, MODULES_DIR / "vim" / "vimrc", shallow=False)
+
+
+def _backups(fake_home):
+    root = fake_home / ".dotfiles-backups"
+    return sorted(p for p in root.rglob("*") if p.is_file())
+
+
+def test_apply_backs_up_differing_file_every_time(fake_home, capsys):
+    dest = fake_home / ".config" / "starship.toml"
+    dest.parent.mkdir()
+    for text in ("first\n", "second\n"):
+        dest.write_text(text)
+        apply_modules(MODULES_DIR, ["starship"])
+        assert filecmp.cmp(dest, MODULES_DIR / "starship" / "starship.toml", shallow=False)
+    backups = _backups(fake_home)
+    assert [p.read_text() for p in backups] == ["first\n", "second\n"]
+    assert all(p.parts[-2:] == (".config", "starship.toml") for p in backups)
+    assert str(backups[0]) in capsys.readouterr().out
+    if _OS != "windows":
+        assert (fake_home / ".dotfiles-backups").stat().st_mode & 0o777 == 0o700
+
+
+def test_apply_makes_no_backup_for_new_or_identical_files(fake_home):
+    apply_modules(MODULES_DIR, ["vim"])
+    apply_modules(MODULES_DIR, ["vim"])
+    assert not (fake_home / ".dotfiles-backups").exists()
+
+
+def test_apply_backs_up_symlinked_contents_and_keeps_target(fake_home):
+    import pytest
+
+    target = fake_home / "elsewhere"
+    target.write_text("old\n")
+    dest = fake_home / ".vimrc"
+    try:
+        dest.symlink_to(target)
+    except OSError:
+        pytest.skip("symlink creation not permitted on this machine")
+    apply_modules(MODULES_DIR, ["vim"])
+    assert not dest.is_symlink()
+    assert target.read_text() == "old\n"
+    [backup] = _backups(fake_home)
+    assert not backup.is_symlink() and backup.read_text() == "old\n"

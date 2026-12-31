@@ -6,7 +6,7 @@ from pathlib import Path
 
 from dotfiles.apply import resolve_dest, resolve_home, same_content
 from dotfiles.manifest import load_modules, resolved_files
-from dotfiles.platform import current_os, install_command_for
+from dotfiles.platform import command_env, current_os, install_command_for
 
 COLORS = {"ok": "32", "drift": "33", "missing": "31"}  # ANSI green / yellow / red
 
@@ -46,7 +46,9 @@ def doctor_modules(modules_dir: Path, names: list[str] | None = None) -> bool:
             print(f"{module.name}: {file_entry.dest} {paint(status, label)}")
 
         for software in module.software:
-            result = subprocess.run(software.check, shell=True, capture_output=True)
+            result = subprocess.run(
+                software.check, shell=True, capture_output=True, env=command_env(home)
+            )
             if result.returncode == 0:
                 counts["ok"] += 1
                 print(f"{module.name}: {software.name} {paint('ok', 'installed')}")

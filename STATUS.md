@@ -1,15 +1,17 @@
 # Status: dotfiles
 
 ## Current state
-M1-M4 are checked. M5-M9 (full module installs, more modules, secrets, bootstrap, CI) are drafted in `PLAN.md` and await the user's review; nothing in them is built. M4 built and verified on Linux: the `scripts` module ships `bw-backup` and `bw-ssh-key` to `~/.local/bin` via the new `[[scripts]]` manifest table, and `apply` lists them. They need only Python 3.11+ and the Bitwarden CLI, not `uv`.
+M1-M5 are checked; M6-M9 (more modules, secrets, bootstrap, CI) are planned in `PLAN.md` and not built.
 
-M3 built and verified: `dotfiles.py install [module ...]` alongside `apply`/`doctor` — for every module's `[[software]]` entry, runs `check` first, skips if already installed, runs the current OS's install command via `subprocess.run` (stdout/stderr passed through) if one exists, otherwise prints `manual_url` without ever calling `subprocess` for a guessed command. Three new OS-varying modules: `git` (shared `[pull]`/`[push]`/`[init]`/`[include]` baseline, per-OS `autocrlf`/`credential.helper`), `ssh` (shared `Host *` keepalive baseline, `UseKeychain yes` only on macOS), `vscode` (per-OS `dest` table for `settings.json`/`keybindings.json`, plus `[[software]]` for the VS Code app and its four implied extensions). Ten modules total now: `bash`, `readline`, `vim`, `starship`, `wezterm`, `claude`, `git`, `ssh`, `vscode`, `scripts`.
+M5, verified on Linux ARM64: `install <module ...>` sets up a module completely (its dependencies, software, and files), re-checks the result, and exits 1 if anything is incomplete. Files that would be overwritten are first saved under `~/.dotfiles-backups/`. With no names, `install` and `apply` list the modules and ask, instead of selecting everything.
 
-On Linux, `install` now installs Starship and the Bitwarden CLI from verified GitHub releases (run for real on ARM64), and skips VS Code extensions when `code` is missing. WezTerm and VS Code remain manual there.
+Ten modules: `bash`, `readline`, `vim`, `starship`, `wezterm`, `claude`, `git`, `ssh`, `vscode`, `scripts`. Until M6, some don't install their own program (`git`, `vim`, `ssh`, `claude`), and WezTerm and VS Code have no Linux install command, so installing them there reports "incomplete".
+
+Nothing has been run on real macOS or Windows yet, including M5's Homebrew and Windows registry PATH handling, which is only tested with mocks.
 
 ## Next steps
-- On each device: pull, run `python3 dotfiles.py apply` (`py dotfiles.py apply` on Windows), open a new bash shell, and try `bw-backup --help`. Not yet run on real macOS or Windows.
-- Get the user's go-ahead on M5-M9 in `PLAN.md`, then start M5.
+- Start M6 once the user gives the go-ahead.
+- On a Mac and a Windows PC: pull, run `python3 dotfiles.py install scripts` (`py dotfiles.py install scripts` on Windows), open a new bash shell, and try `bw-backup --help`.
 
 ## History
 Session history lives in the git log, not in this file. For what happened and when:
