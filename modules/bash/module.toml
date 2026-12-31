@@ -1,5 +1,5 @@
 id = "bash"
-description = "Bash and its config, including line editing (.bashrc, .bash_profile, .inputrc)"
+description = "Bash with the Starship prompt, line editing, and their config"
 
 [[files]]
 src = "bashrc"
@@ -14,6 +14,11 @@ dest = "~/.bash_profile"
 src = "inputrc"
 dest = "~/.inputrc"
 
+# The prompt. bashrc falls back to a plain one where Starship isn't installed.
+[[files]]
+src = "starship.toml"
+dest = "~/.config/starship.toml"
+
 # On Windows, bash comes with Git for Windows (Git Bash).
 [[software]]
 name = "Bash"
@@ -24,3 +29,11 @@ macos = "brew install bash"
 linux = "python3 -m setup.apt bash"
 windows = "winget install --no-upgrade --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id Git.Git"
 manual_url = "https://git-scm.com/downloads"
+
+[[software]]
+name = "Starship"
+check = "starship --version"
+macos = "brew install starship"
+linux = "python3 -m setup.github_release starship/starship starship --x86_64 'starship-x86_64-unknown-linux-musl.tar.gz' --aarch64 'starship-aarch64-unknown-linux-musl.tar.gz'"
+windows = "winget install --no-upgrade --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id Starship.Starship"
+manual_url = "https://starship.rs/guide/#%F0%9F%9A%80-installation"

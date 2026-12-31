@@ -279,3 +279,4 @@ Two different axes, two different mechanisms:
 - 2026-12-31: Merged `readline` into `bash` (user decision): nobody wants one without the other.
 - 2026-12-31: `winget install` runs with `--no-upgrade`. Without it, winget upgrades a program that is already installed, which could change software a work machine manages itself whenever our `check` can't see it.
 - 2026-12-31: `install` and `apply` are strictly separate (user decision, reversing M5): `install` only installs software, `apply` only copies config. The extra step is wanted. It also makes `apply` safe where software must come from elsewhere.
+- 2026-12-31: Merged `starship` into `bash` (user decision), not `wezterm`: the prompt runs in the shell on whichever machine is being used, including headless ones reached over SSH.

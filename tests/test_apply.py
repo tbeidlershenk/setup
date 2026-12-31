@@ -22,7 +22,7 @@ EXPECTED = {
 # Every module's files, including the M2 modules (per-OS-free plain copies) and wezterm's
 # [[dirs]] font directory, for the "apply with no module names" test.
 ALL_EXPECTED = dict(EXPECTED)
-ALL_EXPECTED[".config/starship.toml"] = MODULES_DIR / "starship" / "starship.toml"
+ALL_EXPECTED[".config/starship.toml"] = MODULES_DIR / "bash" / "starship.toml"
 ALL_EXPECTED[".claude/settings.json"] = MODULES_DIR / "claude" / "settings.json"
 ALL_EXPECTED[".claude/CLAUDE.md"] = MODULES_DIR / "claude" / "CLAUDE.md"
 for name in ("wezterm", "appearance", "keys", "shell"):
@@ -128,8 +128,8 @@ def test_apply_backs_up_differing_file_every_time(fake_home, capsys):
     dest.parent.mkdir()
     for text in ("first\n", "second\n"):
         dest.write_text(text)
-        apply_modules(MODULES_DIR, ["starship"])
-        assert filecmp.cmp(dest, MODULES_DIR / "starship" / "starship.toml", shallow=False)
+        apply_modules(MODULES_DIR, ["bash"])
+        assert filecmp.cmp(dest, MODULES_DIR / "bash" / "starship.toml", shallow=False)
     backups = _backups(fake_home)
     assert [p.read_text() for p in backups] == ["first\n", "second\n"]
     assert all(p.parts[-2:] == (".config", "starship.toml") for p in backups)

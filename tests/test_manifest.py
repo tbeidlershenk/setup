@@ -29,7 +29,7 @@ def test_load_module_bash_files():
     module = load_module(MODULES_DIR / "bash")
     assert module.name == "bash"
     dests = {f.dest for f in module.files}
-    assert dests == {"~/.bashrc", "~/.bash_profile", "~/.inputrc"}
+    assert dests == {"~/.bashrc", "~/.bash_profile", "~/.inputrc", "~/.config/starship.toml"}
     for f in module.files:
         assert f.src.is_file()
 
@@ -38,7 +38,7 @@ def test_load_modules_default_loads_all_modules():
     modules = load_modules(MODULES_DIR)
     names = {m.name for m in modules}
     assert names == {
-        "bash", "vim", "starship", "wezterm", "claude", "git", "ssh", "vscode",
+        "bash", "vim", "wezterm", "claude", "git", "ssh", "vscode",
         "scripts", "gh", "docker", "multipass",
     }
 

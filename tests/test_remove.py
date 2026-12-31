@@ -13,12 +13,12 @@ def _files(home):
 
 
 def test_remove_backs_up_everything_it_deletes_and_nothing_else_changes(fake_home, capsys):
-    apply_modules(MODULES_DIR, ["bash", "starship", "wezterm"])
+    apply_modules(MODULES_DIR, ["bash", "scripts", "wezterm"])
     (fake_home / ".bashrc.local").write_text("mine\n")
-    (fake_home / ".config" / "starship.toml").write_bytes(b"edited by hand\n")
+    (fake_home / ".config" / "wezterm" / "keys.lua").write_bytes(b"edited by hand\n")
     before = _files(fake_home)
 
-    assert remove_modules(MODULES_DIR, ["starship", "wezterm"]) is True
+    assert remove_modules(MODULES_DIR, ["scripts", "wezterm"]) is True
 
     after = _files(fake_home)
     [backup_dir] = (fake_home / ".setup-backups").iterdir()
@@ -26,9 +26,11 @@ def test_remove_backs_up_everything_it_deletes_and_nothing_else_changes(fake_hom
     kept = {name: data for name, data in after.items() if not name.startswith(prefix)}
     backed_up = {name.removeprefix(prefix): data for name, data in after.items() if name.startswith(prefix)}
     # bash is a dependency of both, and stays.
-    assert set(kept) == {".bashrc", ".bash_profile", ".inputrc", ".bashrc.local"}
+    assert set(kept) == {
+        ".bashrc", ".bash_profile", ".inputrc", ".config/starship.toml", ".bashrc.local",
+    }
     assert kept | backed_up == before
-    assert backed_up[".config/starship.toml"] == b"edited by hand\n"
+    assert backed_up[".config/wezterm/keys.lua"] == b"edited by hand\n"
     assert f"{len(backed_up)} files removed, 0 failed" in capsys.readouterr().out
 
 

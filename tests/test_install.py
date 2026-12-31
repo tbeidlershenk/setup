@@ -165,10 +165,10 @@ def test_install_includes_dependencies_but_touches_no_files(fake_home, monkeypat
     install_calls = []
     monkeypatch.setattr("setup.install.shutil.which", lambda cmd, path: f"/bin/{cmd}")
     monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run(install_calls))
-    assert install_modules(MODULES_DIR, ["starship"]) is True
+    assert install_modules(MODULES_DIR, ["scripts"]) is True
     out = capsys.readouterr().out
     assert "also installing dependencies: bash" in out
-    assert "setup apply bash starship" in out
+    assert "setup apply bash scripts" in out
     assert len(install_calls) == 1  # the fake reports everything installed after the first
     assert list(fake_home.iterdir()) == []
 
@@ -176,11 +176,11 @@ def test_install_includes_dependencies_but_touches_no_files(fake_home, monkeypat
 def test_apply_hint_only_names_modules_whose_config_is_not_in_place(fake_home, monkeypatch, capsys):
     monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run([], check_ok=True))
     apply_modules(MODULES_DIR, ["bash"])
-    install_modules(MODULES_DIR, ["starship", "docker"])
-    assert "setup apply starship\n" in capsys.readouterr().out
-    apply_modules(MODULES_DIR, ["starship"])
+    install_modules(MODULES_DIR, ["scripts", "docker"])
+    assert "setup apply scripts\n" in capsys.readouterr().out
+    apply_modules(MODULES_DIR, ["scripts"])
     capsys.readouterr()
-    install_modules(MODULES_DIR, ["starship"])
+    install_modules(MODULES_DIR, ["scripts"])
     out = capsys.readouterr().out
     assert "0 installed, 0 incomplete" in out and "setup apply" not in out
 

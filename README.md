@@ -41,7 +41,7 @@ Files that would be overwritten or removed are first saved in `~/.setup-backups/
 
 | Module | What it sets up |
 |---|---|
-| `bash` | Bash, or Git Bash on Windows, with prompt, history, and line-editing settings |
+| `bash` | Bash, or Git Bash on Windows, with the Starship prompt, history, and line-editing settings |
 | `claude` | Claude Code and its global settings |
 | `docker` | Docker Engine with Compose on Linux, Docker Desktop elsewhere |
 | `gh` | GitHub CLI and sign-in, which git then uses |
@@ -49,7 +49,6 @@ Files that would be overwritten or removed are first saved in `~/.setup-backups/
 | `multipass` | Multipass, for Ubuntu VMs |
 | `scripts` | `bw-backup` and `bw-ssh-key`, with the Bitwarden CLI |
 | `ssh` | OpenSSH client |
-| `starship` | Starship prompt |
 | `vim` | Vim |
 | `vscode` | VS Code, its settings, and extensions |
 | `wezterm` | WezTerm and its font |

@@ -113,7 +113,7 @@ SETUP_USER="${USER:-${USERNAME:-}}"
 [ -n "$SETUP_USER" ] || SETUP_USER="$(id -un 2>/dev/null)"
 export SETUP_USER
 
-# Starship when installed (`setup install starship`);
+# Starship when installed (`setup install bash`);
 # otherwise a plain prompt so the shell still starts cleanly.
 if command -v starship >/dev/null 2>&1; then
   eval "$(starship init bash)"
