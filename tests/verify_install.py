@@ -1,8 +1,9 @@
-"""Installs modules for real and checks the result. For CI and throwaway machines: it changes
-this machine and is not collected by pytest.
+"""Bootstraps the dotfiles command and installs modules for real, then checks the result. For CI
+and throwaway machines: it changes this machine and is not collected by pytest.
 
 Usage: python3 tests/verify_install.py [module ...]   (default: every module)
 """
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -11,27 +12,67 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parent.parent
+WINDOWS = os.name == "nt"
+BIN = Path.home() / ".local" / "bin"
 modules = sys.argv[1:] or sorted(p.parent.name for p in ROOT.glob("modules/*/module.toml"))
 
 
-def dotfiles(command: str) -> str:
-    """Run one dotfiles command on the modules, showing its output; exit if it fails."""
-    print(f"\n=== {command} {' '.join(modules)}", flush=True)
+def run(title: str, command: list[str], **kwargs) -> str:
+    """Run a command, showing its output; exit if it fails."""
+    print(f"\n=== {title}", flush=True)
     process = subprocess.Popen(
-        [sys.executable, "dotfiles.py", command, *modules],
-        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
+        command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", **kwargs
     )
     lines = []
     for line in process.stdout:
         print(line, end="", flush=True)
         lines.append(line)
     if process.wait() != 0:
-        sys.exit(f"FAILED: {command} exited {process.returncode}")
+        sys.exit(f"FAILED: {title} exited {process.returncode}")
     return "".join(lines)
+
+
+def bootstrap(title: str) -> str:
+    """Run the bootstrap the way the README does, but from this checkout."""
+    env = {**os.environ, "DOTFILES_REPO": str(ROOT)}
+    if WINDOWS:
+        # powershell is Windows' built-in 5.1, the oldest version supported.
+        script = f"Get-Content -Raw '{ROOT / 'bootstrap.ps1'}' | Invoke-Expression; dotfiles --help"
+        return run(title, ["powershell", "-NoProfile", "-Command", "$ErrorActionPreference='Stop'; " + script], env=env)
+    with open(ROOT / "bootstrap.sh") as script:
+        return run(title, ["bash"], stdin=script, env=env)
+
+
+def new_shell_command() -> list[str]:
+    """`dotfiles` as a newly opened shell finds it."""
+    if WINDOWS:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+            if str(BIN) not in winreg.QueryValueEx(key, "Path")[0].split(";"):
+                sys.exit("FAILED: the launcher is not on the user PATH")
+        # Git Bash finds the launcher without an extension.
+        bash = r"C:\Program Files\Git\bin\bash.exe"
+        run("dotfiles in Git Bash", [bash, "-c", '"$HOME/.local/bin/dotfiles" --help'])
+        return [str(BIN / "dotfiles.cmd")]
+    clean_path = "/usr/local/bin:/usr/bin:/bin"
+    env = {**os.environ, "PATH": clean_path}
+    run("dotfiles in a new shell", ["bash", "-lic", "command -v dotfiles"], env=env)
+    return [str(BIN / "dotfiles")]
+
+
+bootstrap("bootstrap")
+command = new_shell_command()
+if "Added" in bootstrap("bootstrap again"):
+    sys.exit("FAILED: the second bootstrap changed PATH again")
+
+
+def dotfiles(subcommand: str) -> str:
+    return run(f"{subcommand} {' '.join(modules)}", [*command, subcommand, *modules])
 
 
 dotfiles("install")
 dotfiles("doctor")
 if "0 installed, 0 files written, 0 incomplete" not in dotfiles("install"):
     sys.exit("FAILED: the second install changed something")
-print("\nOK: installed, verified, and unchanged by a second run")
+print("\nOK: bootstrapped, installed, verified, and unchanged by a second run")

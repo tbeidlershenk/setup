@@ -14,7 +14,7 @@ def choose_modules(modules_dir: Path, command: str) -> list[str]:
         needs = f" (needs {', '.join(module.depends)})" if module.depends else ""
         print(f"  {module.name:<{width}}  {module.description}{needs}")
     if not sys.stdin.isatty():
-        sys.exit(f"Error: name the modules to {command}, e.g. `{command} {modules[0].name}`")
+        sys.exit(f"Error: name the modules to {command}, e.g. `dotfiles {command} {modules[0].name}`")
     try:
         names = input(f"Modules to {command}, separated by spaces: ").replace(",", " ").split()
     except (EOFError, KeyboardInterrupt):

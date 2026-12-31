@@ -22,7 +22,7 @@ MODULES_DIR = Path(__file__).resolve().parent / "modules"
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="dotfiles.py")
+    parser = argparse.ArgumentParser(prog="dotfiles")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     apply_parser = subparsers.add_parser("apply", help="copy module files to their destinations")

@@ -7,10 +7,10 @@ shift
 repo=$(cd "$(dirname "$0")/.." && pwd)
 docker run --rm -e GITHUB_TOKEN -v "$repo:/repo:ro" "$image" sh -euc '
   apt-get update -q >/dev/null
-  apt-get install -qy sudo python3 ca-certificates >/dev/null
+  apt-get install -qy sudo git python3 ca-certificates >/dev/null
   useradd -m -s /bin/bash tester
   echo "tester ALL=(ALL) NOPASSWD:ALL" >/etc/sudoers.d/tester
-  cp -r /repo /home/tester/dotfiles
-  chown -R tester /home/tester/dotfiles
-  exec runuser -u tester -- env HOME=/home/tester python3 /home/tester/dotfiles/tests/verify_install.py "$@"
+  cp -r /repo /home/tester/checkout
+  chown -R tester /home/tester/checkout
+  exec runuser -u tester -- env HOME=/home/tester SHELL=/bin/bash python3 /home/tester/checkout/tests/verify_install.py "$@"
 ' sh "$@"
