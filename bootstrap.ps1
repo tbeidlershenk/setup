@@ -81,7 +81,7 @@ exit 127
         Write-Host "Added $bin to your user PATH"
     }
     if (($env:Path -split ';') -notcontains $bin) { $env:Path += ";$bin" }
-    Write-Host 'Ready, in this window and new ones. Run: setup install'
+    Write-Host 'Run: setup install   (if the command is not found, open a new window first)'
 }
 
 Install-SetupCommand

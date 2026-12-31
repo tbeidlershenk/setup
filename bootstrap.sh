@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sets up the `setup` command on macOS and Linux:
+# Sets up the `setup` command on macOS, Linux, and Windows (in Git Bash):
 #   curl -fsSL https://raw.githubusercontent.com/tbeidlershenk/setup/main/bootstrap.sh | bash
 # It clones the repo (or updates the clone), writes a launcher to ~/.local/bin, and puts that
 # directory on PATH. It installs no software and applies no config. Safe to run again.
@@ -11,9 +11,16 @@ fail() {
   exit 1
 }
 
+on_windows() {
+  case "$(uname)" in MINGW* | MSYS*) return 0 ;; esac
+  return 1
+}
+
 how_to_install() {
   if [ "$(uname)" = Darwin ]; then
     echo "Install Homebrew (https://brew.sh), then run: brew install git python"
+  elif on_windows; then
+    echo "Run: winget install --exact --id Python.Python.3.13   then open a new window and try again."
   elif command -v apt-get >/dev/null 2>&1; then
     echo "Run: sudo apt-get update && sudo apt-get install -y git python3"
   else
@@ -22,7 +29,7 @@ how_to_install() {
 }
 
 have_python() {
-  for py in python3 python; do
+  for py in python3 python py; do
     if "$py" -c "import sys; sys.exit(sys.version_info < (3, 11))" >/dev/null 2>&1; then
       return 0
     fi
@@ -94,6 +101,15 @@ main() {
   else
     echo "Cloning into $dir"
     git clone --quiet "$repo" "$dir" || fail "could not clone $repo (see above)"
+  fi
+
+  if on_windows; then
+    # The PowerShell version does the rest, so that the command works in every Windows shell.
+    # Run as a command, not a file, which Windows may be set to refuse.
+    SETUP_DIR=$(cygpath -w "$dir") powershell.exe -NoProfile -Command \
+      "\$ErrorActionPreference = 'Stop'; Get-Content -Raw (Join-Path \$env:SETUP_DIR 'bootstrap.ps1') | Invoke-Expression" \
+      </dev/null
+    return
   fi
 
   write_launcher

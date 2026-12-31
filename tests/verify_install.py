@@ -6,6 +6,7 @@ Usage: python3 tests/verify_install.py [module ...]   (default: every module)
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 # Installers print characters that Windows' default output encoding can't represent.
@@ -33,6 +34,9 @@ def run(title: str, command: list[str], expect: int = 0, **kwargs) -> str:
     return "".join(lines)
 
 
+GIT_BASH = r"C:\Program Files\Git\bin\bash.exe"
+
+
 def bootstrap(title: str) -> str:
     """Run the bootstrap the way the README does, but from this checkout."""
     # CI machines may have ~/.local/bin on PATH already; a new machine doesn't.
@@ -55,8 +59,7 @@ def new_shell_command() -> list[str]:
             if str(BIN) not in winreg.QueryValueEx(key, "Path")[0].split(";"):
                 sys.exit("FAILED: the launcher is not on the user PATH")
         # Git Bash finds the launcher without an extension.
-        bash = r"C:\Program Files\Git\bin\bash.exe"
-        run("setup in Git Bash", [bash, "-c", '"$HOME/.local/bin/setup" --help'])
+        run("setup in Git Bash", [GIT_BASH, "-c", '"$HOME/.local/bin/setup" --help'])
         return [str(BIN / "setup.cmd")]
     clean_path = "/usr/local/bin:/usr/bin:/bin"
     env = {**os.environ, "PATH": clean_path}
@@ -64,6 +67,13 @@ def new_shell_command() -> list[str]:
     return [str(BIN / "setup")]
 
 
+if WINDOWS:
+    # The curl command in Git Bash, into a folder of its own so the next one also starts fresh.
+    with open(ROOT / "bootstrap.sh") as script, tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
+        env = {**os.environ, "SETUP_REPO": str(ROOT), "SETUP_DIR": str(Path(temp) / "clone")}
+        run("bootstrap in Git Bash", [GIT_BASH], stdin=script, env=env)
+        new_shell_command()
+        run("setup in cmd", [str(BIN / "setup.cmd"), "--help"])
 bootstrap("bootstrap")
 command = new_shell_command()
 if "Added" in bootstrap("bootstrap again"):

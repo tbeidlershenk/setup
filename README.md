@@ -6,13 +6,13 @@ Sets up the command-line tools I use, with their config, on any macOS, Linux (Ub
 
 You need git and Python 3.11 or newer; if either is missing, the script says how to get it.
 
-macOS and Linux:
+macOS, Linux, and Git Bash on Windows:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/tbeidlershenk/setup/main/bootstrap.sh | bash
 ```
 
-Windows, in PowerShell:
+PowerShell on Windows, with the same result:
 
 ```powershell
 irm https://raw.githubusercontent.com/tbeidlershenk/setup/main/bootstrap.ps1 | iex

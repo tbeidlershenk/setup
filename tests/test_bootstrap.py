@@ -130,3 +130,21 @@ def test_a_download_cut_short_runs_nothing(machine, tmp_path):
     partial = text[: text.rindex("main")]
     subprocess.run([shutil.which("sh")], input=partial, text=True, env={"HOME": str(home), "PATH": str(tools)})
     assert list(home.iterdir()) == []
+
+
+def test_git_bash_hands_over_to_the_powershell_version(machine):
+    """On Windows, with fakes for the Windows-only tools. The real thing runs in CI."""
+    _, home, tools = machine
+    (tools / "uname").unlink()
+    for tool, body in {
+        "uname": "echo MINGW64_NT-10.0-26100",
+        "cygpath": 'echo "win:$2"',
+        "powershell.exe": 'echo "dir=$SETUP_DIR"; echo "$@"; exit 3',
+    }.items():
+        (tools / tool).write_text(f"#!/bin/sh\n{body}\n")
+        (tools / tool).chmod(0o755)
+    result = _bootstrap(machine)
+    assert result.returncode == 3  # PowerShell's failure is ours
+    assert f"dir=win:{home}/dev/setup" in result.stdout
+    assert "Join-Path $env:SETUP_DIR 'bootstrap.ps1'" in result.stdout
+    assert not (home / ".local").exists() and not (home / ".zshrc").exists()
