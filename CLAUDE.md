@@ -8,12 +8,12 @@ Python 3.11+, stdlib only (`argparse`, `tomllib`, `shutil`, `pathlib`, `subproce
 ## Commands
 - Setup: `uv sync`
 - Run: `uv run dotfiles.py <apply|install|doctor> [module ...]` (no names: `apply`/`install` ask, `doctor` checks all)
-- Test / verify: `uv run pytest`
+- Test / verify: `uv run pytest`. Real installs: `tests/verify_in_container.sh <image> [module ...]` locally on Linux; `.github/workflows/test.yml` does all OSes on push
 - Without uv (e.g. a locked-down Windows machine): the CLI is stdlib-only, so run it with the `py` launcher — `py dotfiles.py <apply|install|doctor> [module ...]`. Bare `python`/`python3` may hit the Microsoft Store alias stub unless App execution aliases are turned off in Settings. Tests: `py -m venv .venv`, install `pytest` into it, then run `py -m pytest` with that venv active.
 
 ## Layout
 - `dotfiles.py` — CLI entry point.
-- `dotfiles/` — `platform.py` (OS detection + package-manager dispatch), `manifest.py` (TOML loader, per-OS resolution), `apply.py`, `doctor.py`, `install.py`, `prompt.py` (module chooser), `github_release.py` (Linux installs from GitHub releases).
+- `dotfiles/` — `platform.py` (OS detection + package-manager dispatch), `manifest.py` (TOML loader, per-OS resolution), `apply.py`, `doctor.py`, `install.py`, `prompt.py` (module chooser), `apt.py` and `github_release.py` (Linux installs from apt, including vendor repositories, and from GitHub releases).
 - `modules/<name>/module.toml` + its real config files — the extension point. Add a new dot-directory by adding a folder here; no code changes needed for a plain copy, optionally varying by OS. List modules it can't work without in a top-level `depends = [...]`.
 - `modules/scripts/` — standalone scripts, deployed as commands to `~/.local/bin` via `[[scripts]]` entries.
 - `tests/` — fake-`$HOME` test suite via `DOTFILES_HOME`; never points at the real home directory.

@@ -21,14 +21,13 @@ def needs_homebrew(install_cmd: str, home: Path) -> bool:
     return install_cmd.startswith("brew ") and not shutil.which("brew", path=command_env(home)["PATH"])
 
 
-def is_installed(software: SoftwareEntry, home: Path) -> bool:
-    result = subprocess.run(software.check, shell=True, capture_output=True, env=command_env(home))
-    return result.returncode == 0
+def run_check(software: SoftwareEntry, home: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(software.check, shell=True, capture_output=True, env=command_env(home))
 
 
 def install_software(label: str, software: SoftwareEntry, home: Path, repo_dir: Path) -> str:
     """Install one entry if it's missing. Returns "already", "installed", or "incomplete"."""
-    if is_installed(software, home):
+    if run_check(software, home).returncode == 0:
         print(f"{label} already installed")
         return "already"
 
@@ -52,13 +51,15 @@ def install_software(label: str, software: SoftwareEntry, home: Path, repo_dir: 
     print(f"{label} installing...", flush=True)
     # cwd: the repo root, so `python3 -m dotfiles.github_release` resolves
     result = subprocess.run(install_cmd, shell=True, cwd=repo_dir, env=command_env(home))
-    if is_installed(software, home):
+    check = run_check(software, home)
+    if check.returncode == 0:
         print(f"{label} installed")
         return "installed"
     if result.returncode != 0:
         print(f"{label} install failed (exit {result.returncode})")
     else:
-        print(f"{label} install command succeeded, but `{software.check}` still fails")
+        print(f"{label} install command succeeded, but `{software.check}` still fails (exit {check.returncode})")
+        print((check.stdout + check.stderr).decode(errors="replace").strip())
     return "incomplete"
 
 

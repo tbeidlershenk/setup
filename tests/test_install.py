@@ -30,6 +30,8 @@ manual_url = "https://example.invalid/faketool"
 class _FakeCompleted:
     def __init__(self, returncode):
         self.returncode = returncode
+        self.stdout = b""
+        self.stderr = b"why it failed"
 
 
 def _make_fake_run(install_calls, check_ok=False, install_ok=True):
@@ -153,7 +155,7 @@ def test_install_detects_software_still_missing_after_a_successful_command(
     )
     assert install_modules(modules_dir, ["fake"]) is False
     out = capsys.readouterr().out
-    assert "still fails" in out
+    assert "still fails" in out and "why it failed" in out
     assert "incomplete: fake: FakeTool" in out
 
 
