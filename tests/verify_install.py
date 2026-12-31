@@ -91,4 +91,7 @@ setup("install")
 setup("doctor")
 if "0 installed, 0 files written, 0 incomplete" not in setup("install"):
     sys.exit("FAILED: the second install changed something")
-print("\nOK: bootstrapped, installed, verified, and unchanged by a second run")
+setup("remove")
+if "0 files removed, 0 failed" not in setup("remove"):
+    sys.exit("FAILED: the first remove left files behind")
+print("\nOK: bootstrapped, installed, verified, unchanged by a second run, and removed")

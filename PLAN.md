@@ -126,6 +126,8 @@ Each is copied to `~/.local/bin/<name>` (put on PATH by the `bash` module) and m
 
 **`install [module...]`** resolves `depends`, then for every `[[software]]` entry runs `check` and, if missing, that OS's install command, and re-runs `check` to confirm. It then copies the modules' files as `apply` does. Software with no command for this OS (prints `manual_url`), with its `requires` command missing from `PATH`, or that fails to install is reported as incomplete; the rest still goes ahead, and the exit code is 1. Checks run with `~/.local/bin`, Homebrew, and the Windows registry's PATH included, so new software is found without a new shell.
 
+**`remove [module...]`** backs up and then deletes the named modules' files, whether or not they were edited. It leaves software, logins, untracked `*.local` files, and the modules they depend on alone. With no names, it asks.
+
 **Logins (`[[logins]]`)** — an optional sign-in a module's tool runs itself, e.g. `gh auth login`. `install` offers it last, only on a terminal and only if the module's software is in place. This repo never sees the credentials.
 
 **Machine-specific overrides** (the one feature that's genuinely cross-cutting, not per-module):
@@ -272,3 +274,5 @@ Two different axes, two different mechanisms:
 - 2026-12-31 (M8): `dotfiles.py` has no `#!` line. Windows' `py` launcher obeys it, so the old `uv` one broke `py dotfiles.py` on machines without `uv`.
 - 2026-12-31 (M8): A gitleaks scan of all history found only the fake key in `tests/test_bw_ssh_key.py`.
 - 2026-12-31: Renamed from `dotfiles` to `setup` (user decision): the repo, command, clone folder (`~/dev/setup`), Python package, `SETUP_*` variables, and backup folder (`~/.setup-backups`). The entry point is `main.py`, because Python tools treat a top-level `setup.py` as a package build script. Milestones and log entries above keep the old names.
+- 2026-12-31: Added `remove` (user request). It clears config only, not software: programs may be used by other things, and the package managers already uninstall them.
+- 2026-12-31: On Windows, `bootstrap.sh` run in Git Bash hands over to `bootstrap.ps1`, so both one-liners set up every Windows shell.

@@ -26,12 +26,13 @@ This clones the repo to `~/dev/setup` and adds the `setup` command. It installs 
 setup install              # list the modules and choose
 setup install git wezterm  # install modules completely: dependencies, software, and config
 setup apply git            # copy the config files only
+setup remove git           # delete the config files, but keep the software
 setup doctor               # show what's missing or differs from the repo
 ```
 
 On macOS, `install` needs [Homebrew](https://brew.sh). Linux uses apt and snap, and Windows uses winget.
 
-Files that would be overwritten are first saved in `~/.setup-backups/`. Settings for one machine go in files this repo never touches: `~/.bashrc.local`, `~/.gitconfig.local`, and `~/.ssh/config.local`.
+Files that would be overwritten or removed are first saved in `~/.setup-backups/`. Settings for one machine go in files this repo never touches: `~/.bashrc.local`, `~/.gitconfig.local`, and `~/.ssh/config.local`.
 
 ## Modules
 

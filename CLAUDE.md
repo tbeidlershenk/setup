@@ -1,20 +1,20 @@
 # setup
 
-A generic, copy-not-symlink provisioner for command-line tools and their config: `install` sets up modules completely (dependencies, software, files), `apply` deploys only the config files, `doctor` reports what's missing or drifted — all driven by a per-module `module.toml` manifest, identical across macOS, Ubuntu/Linux, and Windows.
+A generic, copy-not-symlink provisioner for command-line tools and their config: `install` sets up modules completely (dependencies, software, files), `apply` deploys only the config files, `remove` deletes them (keeping the software), `doctor` reports what's missing or drifted — all driven by a per-module `module.toml` manifest, identical across macOS, Ubuntu/Linux, and Windows.
 
 ## Stack
 Python 3.11+, stdlib only (`argparse`, `tomllib`, `shutil`, `pathlib`, `subprocess`). `uv` for environment management; `pytest` is the only dev dependency.
 
 ## Commands
 - Setup: `uv sync`
-- Run: `python3 main.py` from the checkout, or the `setup` command that `bootstrap.sh`/`bootstrap.ps1` set up (it runs `~/dev/setup`): `setup <apply|install|doctor> [module ...]` (no names: `apply`/`install` ask, `doctor` checks all)
+- Run: `python3 main.py` from the checkout, or the `setup` command that `bootstrap.sh`/`bootstrap.ps1` set up (it runs `~/dev/setup`): `setup <install|apply|remove|doctor> [module ...]` (no names: all but `doctor` ask, `doctor` checks all)
 - Test / verify: `uv run pytest`. Real installs: `tests/verify_in_container.sh <image> [module ...]` locally on Linux; `.github/workflows/test.yml` does all OSes on push
 - Without uv (e.g. a locked-down Windows machine): the CLI is stdlib-only, so run it with the `py` launcher — `py main.py <apply|install|doctor> [module ...]`. Bare `python`/`python3` may hit the Microsoft Store alias stub unless App execution aliases are turned off in Settings. Tests: `py -m venv .venv`, install `pytest` into it, then run `py -m pytest` with that venv active.
 
 ## Layout
 - `bootstrap.sh`, `bootstrap.ps1` — fetched with `curl`/`irm` on a new machine; clone the repo and add the `setup` command, installing nothing.
 - `main.py` — CLI entry point.
-- `setup/` — `platform.py` (OS detection + package-manager dispatch), `manifest.py` (TOML loader, per-OS resolution), `apply.py`, `doctor.py`, `install.py`, `prompt.py` (module chooser), `apt.py` and `github_release.py` (Linux installs from apt, including vendor repositories, and from GitHub releases).
+- `setup/` — `platform.py` (OS detection + package-manager dispatch), `manifest.py` (TOML loader, per-OS resolution), `apply.py`, `doctor.py`, `install.py`, `remove.py`, `prompt.py` (module chooser), `apt.py` and `github_release.py` (Linux installs from apt, including vendor repositories, and from GitHub releases).
 - `modules/<name>/module.toml` + its real config files — the extension point. Add a new dot-directory by adding a folder here; no code changes needed for a plain copy, optionally varying by OS. List modules it can't work without in a top-level `depends = [...]`.
 - `modules/scripts/` — standalone scripts, deployed as commands to `~/.local/bin` via `[[scripts]]` entries.
 - `tests/` — fake-`$HOME` test suite via `SETUP_HOME`; never points at the real home directory.

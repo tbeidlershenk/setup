@@ -28,6 +28,11 @@ def same_content(src: Path, dest: Path) -> bool:
     return dest.is_file() and dest.read_bytes() == src.read_bytes()
 
 
+def new_backup_dir(home: Path) -> Path:
+    """Where this run's backups go. Microseconds, so two quick runs can't share a directory."""
+    return home / BACKUPS_DIR / datetime.now().strftime("%Y-%m-%d_%H%M%S_%f")
+
+
 def back_up(dest: Path, home: Path, backup_dir: Path) -> None:
     """Copy an existing file into this run's backup directory, keeping its path under home."""
     root = home if dest.is_relative_to(home) else Path(dest.anchor)
@@ -48,8 +53,7 @@ def apply_files(modules: list[Module]) -> int:
     Returns how many files were written.
     """
     home = resolve_home()
-    # Microseconds, so two quick runs can't overwrite each other's backups.
-    backup_dir = home / BACKUPS_DIR / datetime.now().strftime("%Y-%m-%d_%H%M%S_%f")
+    backup_dir = new_backup_dir(home)
     written = 0
     scripts = []
     for module in modules:
