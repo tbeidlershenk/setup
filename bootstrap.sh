@@ -47,34 +47,33 @@ LAUNCHER
   mv "$bin/dotfiles.partial" "$bin/dotfiles"
 }
 
-# Prints the startup file that a new terminal's shell reads, or nothing for an unknown shell.
-startup_file() {
-  case "$(basename "${SHELL:-}")" in
-    zsh) echo "${ZDOTDIR:-$HOME}/.zshrc" ;;
-    bash) if [ "$(uname)" = Darwin ]; then echo "$HOME/.bash_profile"; else echo "$HOME/.bashrc"; fi ;;
-  esac
+# Adds the PATH line to a startup file, unless the file already deals with ~/.local/bin (from an
+# earlier run, or because it is the bash module's bashrc).
+add_line() {
+  if ! grep -qsF '.local/bin' "$1"; then
+    # shellcheck disable=SC2016  # $HOME and $PATH are for the startup file to expand
+    printf '\n%s\n' 'export PATH="$HOME/.local/bin:$PATH"  # added by the dotfiles bootstrap' >>"$1"
+    echo "Added ~/.local/bin to PATH in $1"
+  fi
 }
 
 add_to_path() {
   case ":$PATH:" in *":$bin:"*) return ;; esac
-  rc=$(startup_file)
-  if [ -z "$rc" ]; then
-    echo "Add $bin to your PATH, then open a new shell."
-    return
-  fi
-  # Already there, just not in this shell yet: from an earlier run, or the bash module's bashrc.
-  case "$rc" in
-    *bash*) set -- "$rc" "$HOME/.bashrc" ;;
-    *) set -- "$rc" ;;
+  case "$(basename "${SHELL:-}")" in
+    zsh) add_line "${ZDOTDIR:-$HOME}/.zshrc" ;;
+    bash)
+      add_line "$HOME/.bashrc"
+      # Login shells (SSH, macOS terminals) read this instead, and it may not load .bashrc.
+      profile=$HOME/.bash_profile
+      if [ -e "$profile" ] || [ "$(uname)" = Darwin ]; then
+        grep -qsF bashrc "$profile" || add_line "$profile"
+      fi
+      ;;
+    *)
+      echo "Add $bin to your PATH, then open a new shell."
+      return
+      ;;
   esac
-  if grep -qsF '.local/bin' "$@"; then
-    echo "Open a new shell to use the dotfiles command."
-    return
-  fi
-  # shellcheck disable=SC2016  # $HOME and $PATH are for the startup file to expand
-  line='export PATH="$HOME/.local/bin:$PATH"  # added by the dotfiles bootstrap'
-  printf '\n%s\n' "$line" >>"$rc"
-  echo "Added ~/.local/bin to PATH in $rc"
   echo "Open a new shell to use the dotfiles command."
 }
 

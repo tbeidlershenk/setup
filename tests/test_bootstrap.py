@@ -85,8 +85,18 @@ def test_leaves_the_bash_modules_startup_files_alone(machine):
     module = BOOTSTRAP.parent / "modules" / "bash"
     for name in ("bashrc", "bash_profile"):
         shutil.copy(module / name, home / f".{name}")
-        assert _bootstrap(machine, shell="/bin/bash").returncode == 0
+    assert _bootstrap(machine, shell="/bin/bash").returncode == 0
+    for name in ("bashrc", "bash_profile"):
         assert (home / f".{name}").read_bytes() == (module / name).read_bytes()
+
+
+def test_covers_a_bash_profile_that_does_not_load_bashrc(machine):
+    _, home, _ = machine
+    (home / ".bash_profile").write_text("# mine\n")
+    for _ in range(2):
+        assert _bootstrap(machine, shell="/bin/bash").returncode == 0
+    for name in (".bashrc", ".bash_profile"):
+        assert (home / name).read_text().count(".local/bin") == 1
 
 
 def test_unknown_shell_gets_instructions(machine):
