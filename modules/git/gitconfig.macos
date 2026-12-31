@@ -9,6 +9,11 @@
 	defaultBranch = main
 [core]
 	autocrlf = input
+# GitHub: use gh's login first, if gh is installed and signed in, then the helper below. The
+# empty line drops helpers from the system config. gh recognizes this and leaves the file alone.
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential 2>/dev/null
 [credential]
 	helper = osxkeychain
 [user]

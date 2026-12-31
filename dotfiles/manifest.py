@@ -57,6 +57,13 @@ class SoftwareEntry:
 
 
 @dataclass
+class LoginEntry:
+    name: str
+    check: str  # shell command string; signed in if it exits 0
+    command: str  # the tool's own interactive sign-in
+
+
+@dataclass
 class Module:
     name: str
     files: list[FileEntry]
@@ -65,6 +72,7 @@ class Module:
     dirs: list[DirEntry] = field(default_factory=list)
     software: list[SoftwareEntry] = field(default_factory=list)
     scripts: list[ScriptEntry] = field(default_factory=list)
+    logins: list[LoginEntry] = field(default_factory=list)
 
 
 def load_module(module_dir: Path) -> Module:
@@ -103,6 +111,10 @@ def load_module(module_dir: Path) -> Module:
         )
         for entry in data.get("scripts", [])
     ]
+    logins = [
+        LoginEntry(name=entry["name"], check=entry["check"], command=entry["command"])
+        for entry in data.get("logins", [])
+    ]
     return Module(
         name=module_dir.name,
         files=files,
@@ -111,6 +123,7 @@ def load_module(module_dir: Path) -> Module:
         dirs=dirs,
         software=software,
         scripts=scripts,
+        logins=logins,
     )
 
 

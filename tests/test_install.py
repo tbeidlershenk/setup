@@ -211,3 +211,47 @@ def test_install_waits_for_software_that_needs_a_moment_to_start(fake_home, tmp_
     monkeypatch.setattr("dotfiles.install.time.sleep", sleeps.append)
     assert install_modules(modules_dir, ["fake"]) is True
     assert sleeps == [2, 2]
+
+
+_LOGIN_TOML = """
+[[logins]]
+name = "Login"
+check = "check-login"
+command = "do-login"
+"""
+
+
+def _install_with_login(tmp_path, monkeypatch, answer, tty=True):
+    """Install a module that has a login; returns (result, login commands run)."""
+    modules_dir = _write_module(tmp_path, "fake", _LOGIN_TOML)
+    ran = []
+    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(ran))
+    monkeypatch.setattr("sys.stdin.isatty", lambda: tty, raising=False)
+
+    def fake_input(prompt):
+        assert tty, "must not prompt without a terminal"
+        if isinstance(answer, type):
+            raise answer
+        return answer
+
+    monkeypatch.setattr("builtins.input", fake_input)
+    return install_modules(modules_dir, ["fake"]), ran
+
+
+def test_login_runs_when_accepted(fake_home, tmp_path, monkeypatch, capsys):
+    assert _install_with_login(tmp_path, monkeypatch, "") == (True, ["do-login"])
+    assert "fake: Login: signed in" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("answer,tty", [("n", True), (KeyboardInterrupt, True), ("", False)])
+def test_login_is_optional(fake_home, tmp_path, monkeypatch, capsys, answer, tty):
+    assert _install_with_login(tmp_path, monkeypatch, answer, tty) == (True, [])
+    assert "To sign in later: do-login" in capsys.readouterr().out
+
+
+def test_login_is_not_offered_when_the_software_is_missing(fake_home, tmp_path, monkeypatch, capsys):
+    modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML + _LOGIN_TOML)
+    monkeypatch.setattr("dotfiles.install.current_os", lambda: "linux")  # no linux command
+    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run([]))
+    assert install_modules(modules_dir, ["fake"]) is False
+    assert "sign" not in capsys.readouterr().out

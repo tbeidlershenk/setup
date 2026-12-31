@@ -61,5 +61,16 @@ def doctor_modules(modules_dir: Path, names: list[str] | None = None) -> bool:
                 if software.manual_url:
                     print(f"  manual: {software.manual_url}")
 
+        for login in module.logins:
+            result = subprocess.run(
+                login.check, shell=True, capture_output=True, env=command_env(home)
+            )
+            # Signing in is optional, so it isn't counted.
+            if result.returncode == 0:
+                print(f"{module.name}: {login.name} {paint('ok', 'signed in')}")
+            else:
+                print(f"{module.name}: {login.name} {paint('drift', 'not signed in')}")
+                print(f"  sign in: {login.command}")
+
     print(", ".join(f"{counts[s]} {paint(s, s)}" for s in COLORS))
     return counts["drift"] == 0 and counts["missing"] == 0

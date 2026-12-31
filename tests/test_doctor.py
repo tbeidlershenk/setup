@@ -175,3 +175,12 @@ def test_doctor_colors_statuses_only_on_tty_without_no_color(fake_home, capsys, 
     monkeypatch.setattr("sys.stdout.isatty", lambda: False)
     doctor_modules(MODULES_DIR, ["readline", "bash"])
     assert "\033[" not in capsys.readouterr().out
+
+
+def test_doctor_reports_login_without_counting_it(fake_home, tmp_path, capsys):
+    toml = '[[logins]]\nname = "Login"\ncheck = "exit 1"\ncommand = "do-login"\n'
+    modules_dir = _write_module(tmp_path, "fake", toml)
+    assert doctor_modules(modules_dir, ["fake"]) is True
+    out = capsys.readouterr().out
+    assert "fake: Login not signed in" in out and "sign in: do-login" in out
+    assert "0 ok, 0 drift, 0 missing" in out

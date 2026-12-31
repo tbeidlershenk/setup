@@ -5,11 +5,12 @@ the current OS only prints its manual_url, subprocess is never called for it.
 """
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 from dotfiles.apply import apply_files, resolve_home
-from dotfiles.manifest import SoftwareEntry, load_with_dependencies
+from dotfiles.manifest import LoginEntry, SoftwareEntry, load_with_dependencies
 from dotfiles.platform import command_env, current_os, install_command_for
 
 
@@ -24,7 +25,7 @@ def needs_homebrew(install_cmd: str, home: Path) -> bool:
     return install_cmd.startswith("brew ") and not shutil.which("brew", path=command_env(home)["PATH"])
 
 
-def run_check(software: SoftwareEntry, home: Path) -> subprocess.CompletedProcess:
+def run_check(software: SoftwareEntry | LoginEntry, home: Path) -> subprocess.CompletedProcess:
     return subprocess.run(software.check, shell=True, capture_output=True, env=command_env(home))
 
 
@@ -72,6 +73,22 @@ def install_software(label: str, software: SoftwareEntry, home: Path, repo_dir: 
     return "incomplete"
 
 
+def offer_login(label: str, login: LoginEntry, home: Path) -> None:
+    """If not signed in, offer to run the tool's own sign-in. Optional, so never a failure."""
+    if run_check(login, home).returncode == 0:
+        return
+    if sys.stdin.isatty():
+        try:
+            if input(f"{label}: sign in now? [Y/n] ").strip().lower() in ("", "y", "yes"):
+                subprocess.run(login.command, shell=True, env=command_env(home))
+        except (EOFError, KeyboardInterrupt):
+            print()
+        if run_check(login, home).returncode == 0:
+            print(f"{label}: signed in")
+            return
+    print(f"{label}: not signed in. To sign in later: {login.command}")
+
+
 def install_modules(modules_dir: Path, names: list[str]) -> bool:
     """Install the named modules and their dependencies. A problem with one piece of software
     doesn't stop the rest. Returns True if everything is now in place.
@@ -94,6 +111,12 @@ def install_modules(modules_dir: Path, names: list[str]) -> bool:
                 incomplete.append(label)
 
     written = apply_files(modules)
+    # After the files, which can affect signing in (gh reads the git config).
+    failed = {label.partition(":")[0] for label in incomplete}
+    for module in modules:
+        if module.name not in failed:
+            for login in module.logins:
+                offer_login(f"{module.name}: {login.name}", login, home)
     print(f"{installed} installed, {written} files written, {len(incomplete)} incomplete")
     for label in incomplete:
         print(f"  incomplete: {label}")
