@@ -9,10 +9,11 @@ def test_command_env_adds_local_bin_once_without_touching_our_path(tmp_path, mon
     monkeypatch.setattr("dotfiles.platform.current_os", lambda: "linux")
     local_bin = str(tmp_path / ".local" / "bin")
     monkeypatch.setenv("PATH", "first")
-    assert command_env(tmp_path)["PATH"].split(os.pathsep) == ["first", local_bin]
+    assert command_env(tmp_path)["PATH"].split(os.pathsep) == ["first", local_bin, "/snap/bin"]
     assert os.environ["PATH"] == "first"
-    monkeypatch.setenv("PATH", local_bin)
-    assert command_env(tmp_path)["PATH"] == local_bin
+    both = os.pathsep.join([local_bin, "/snap/bin"])
+    monkeypatch.setenv("PATH", both)
+    assert command_env(tmp_path)["PATH"] == both
 
 
 def test_command_env_adds_homebrew_on_macos(tmp_path, monkeypatch):

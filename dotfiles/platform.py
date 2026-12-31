@@ -46,6 +46,8 @@ def command_env(home: Path) -> dict[str, str]:
     extra = [str(home / ".local" / "bin")]
     if current_os() == "macos":
         extra += ["/opt/homebrew/bin", "/usr/local/bin"]
+    elif current_os() == "linux":
+        extra += ["/snap/bin"]
     elif current_os() == "windows":
         extra += _windows_registry_path()
     path = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]

@@ -7,6 +7,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+# Installers print characters that Windows' default output encoding can't represent.
+sys.stdout.reconfigure(encoding="utf-8")
+
 ROOT = Path(__file__).resolve().parent.parent
 modules = sys.argv[1:] or sorted(p.parent.name for p in ROOT.glob("modules/*/module.toml"))
 

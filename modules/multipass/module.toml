@@ -1,9 +1,10 @@
 id = "multipass"
 description = "Multipass, for Ubuntu VMs"
 
+# `help`, not `version`: it works without the background service, which starts later.
 [[software]]
 name = "Multipass"
-check = "multipass version"
+check = "multipass help"
 macos = "brew install --cask multipass"
 linux = "python3 -m dotfiles.apt snapd && sudo snap install multipass"
 windows = "winget install --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id Canonical.Multipass"
