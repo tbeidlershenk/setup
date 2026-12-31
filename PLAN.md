@@ -3,14 +3,14 @@
 Archetypes: config, tool
 
 ## Problem
-Configuration for the terminal, editor, shell, git, and ssh is currently copy-pasted by hand (or missing entirely) across six+ machines: a home Ubuntu 24.04 server, a personal M1 Mac, two Windows PCs (one work, restricted to approved software), Linux VMs, and future Linux boxes. There's no single source of truth, no fast way to bring a new or wiped machine up to a known state, and no way to tell on a locked-down work machine exactly what's missing versus what's merely different. `projects/terminal-kit` already solved this for WezTerm/bash/readline/starship alone; it needs to become one generic system that covers everything, not just the terminal.
+Configuration for the terminal, editor, shell, git, and ssh is currently copy-pasted by hand (or missing entirely) across six+ machines: a home Ubuntu 24.04 server, a personal M1 Mac, two Windows PCs, Linux VMs, and future Linux boxes. There's no single source of truth, no fast way to bring a new or wiped machine up to a known state, and no way to tell on a given machine exactly what's missing versus what's merely different. `projects/terminal-kit` already solved this for WezTerm/bash/readline/starship alone; it needs to become one generic system that covers everything, not just the terminal.
 
 "Done" for the MVP: one command brings any of the listed dotfiles up to date on any of the three OSes by copying files (never symlinking), one command reports exactly what approved/installable software is missing (with a manual-install pointer when the OS package manager can't be trusted or doesn't have it), and adding a brand-new dotfile/dot-directory requires adding a folder, not touching the installer's code.
 
 ## Success criteria
 - [ ] A new dot-directory (e.g. a 10th module) can be added by creating `modules/<name>/module.toml` plus its files — no changes to `dotfiles.py` or the `dotfiles/` package are required for the common case (plain file copy, optionally varying by OS).
 - [ ] `apply` copies (never symlinks) every selected module's files to their real destinations on macOS, Linux, and Windows, creating parent directories as needed.
-- [ ] `doctor` reports, per module: which files are missing or differ from the repo (drift), and which required software is installed vs. missing — and for anything it can't or shouldn't auto-install (restricted/work machine, no reliable package-manager entry), it prints a manual-install pointer (URL or package name) instead of failing silently.
+- [ ] `doctor` reports, per module: which files are missing or differ from the repo (drift), and which required software is installed vs. missing — and for anything it can't or shouldn't auto-install (no reliable package-manager entry), it prints a manual-install pointer (URL or package name) instead of failing silently.
 - [ ] `install` installs missing required software through the current OS's package manager (brew / winget / apt) where a manifest entry exists for it, and never shells out to an unreviewed remote script.
 - [ ] All three command surfaces (`apply`, `install`, `doctor`) run unmodified on macOS, Linux, and Windows by dispatching on the detected OS, and tests exercise all three OS branches without touching the real `$HOME` (via a `DOTFILES_HOME` override).
 - [ ] Modules exist for: wezterm, bash, readline, starship, claude, vscode, ssh, git, vim — covering every dot-directory the user listed.
@@ -26,13 +26,17 @@ Configuration for the terminal, editor, shell, git, and ssh is currently copy-pa
 
 ### Non-goals
 - Symlinks. Explicitly ruled out by the user; `apply` always copies.
-- A backup/rollback mechanism. Explicitly ruled out for MVP by the user. `doctor`'s drift report is the only safety net — it shows you a destination file differs from the repo *before* you overwrite it; nothing is snapshotted automatically. Recovering a file `apply` overwrote means using the OS's own backup (Time Machine, File History) or, for tracked files, the dotfiles repo's own git history — not a feature of this tool.
-- Auto-installing anything by piping a remote script into a shell (e.g. `curl | sh`). Where a package manager doesn't reliably have the software (e.g. WezTerm on stock Ubuntu apt repos), `doctor`/`install` print the official manual-install URL instead of running one. Starship and the Bitwarden CLI on Linux are installed from checksum-verified GitHub release binaries instead.
+- A restore command. From M5, `apply` and `install` save any file they are about to overwrite under `~/.dotfiles-backups/`; restoring is copying it back by hand.
+- Piping third-party remote scripts into a shell. This repo's own bootstrap script (M8) is fetched with `curl` but installs no software. Homebrew is installed by the user, from the command the tool prints when `brew` is missing. Starship and the Bitwarden CLI on Linux are installed from checksum-verified GitHub release binaries.
 - Syncing SSH private keys, `known_hosts`, or `authorized_keys`. Only the shareable parts of `~/.ssh/config` (a `Host *` baseline) are managed; keys and host identities stay machine-local and out of git entirely.
-- Deep-merging JSON settings per machine. `.claude/settings.json` gets this for free via Claude Code's native `settings.local.json`; `.vscode/settings.json` has no equivalent, so purely machine-specific VS Code settings (e.g. one work network's `security.allowedUNCHosts` entry) are added by hand after `apply`, not tracked by this repo.
+- Deep-merging JSON settings per machine. `.claude/settings.json` gets this for free via Claude Code's native `settings.local.json`; `.vscode/settings.json` has no equivalent, so purely machine-specific VS Code settings (e.g. a `security.allowedUNCHosts` entry) are added by hand after `apply`, not tracked by this repo.
 - Translating VS Code keybindings per OS (`cmd` vs `ctrl`). Copied as-is; `cmd`-based bindings are simply inert on Windows/Linux.
 - Syncing full VS Code Settings Sync parity (profiles, UI state, every installed extension). Only settings.json, keybindings.json, and a short, explicitly-listed set of extensions implied by those settings are covered.
 - A `list`/`status` subcommand, `--dry-run`, or `--force` flags. Not asked for; `doctor` already gives a preview, and `apply` is cheap enough to just re-run.
+
+- Profiles or a remembered module list. Modules are always chosen by name (user decision, 2026-12-31).
+- Services, firewall, users, Tailscale, and anything else `forge` (Ansible) or `tailframe` (`setup.sh`) provisions. This repo stops at command-line tools and their config.
+- OS settings normally changed in a GUI, cloning project repos, and scheduled or automatic updates.
 
 ## External services & data
 None. Everything is local file copying and local OS package managers (brew/winget/apt) or printed manual-install URLs. No API keys, no caching needed. The only network calls the tool makes itself are `github_release.py`'s, to GitHub's public releases API and downloads.
@@ -41,7 +45,7 @@ None. Everything is local file copying and local OS package managers (brew/winge
 Runs on demand only, invoked by the user from a terminal: `uv run dotfiles.py apply|install|doctor [module ...]`. Targets, per the user's machine list:
 - Ubuntu 24.04 LTS home server → `linux` branch (apt, or manual pointer).
 - Personal M1 MacBook → `macos` branch (brew).
-- Two Windows PCs, one of them a locked-down work machine that only allows approved software → `windows` branch (winget); `doctor` must work correctly here since `install` may not be allowed to run at all on that machine, so every software entry needs a manual pointer as a fallback regardless of the winget/brew/apt command.
+- Two Windows PCs → `windows` branch (winget).
 - Linux VMs and future Linux boxes → same `linux` branch; no VM-specific behavior needed.
 No component is always-on or scheduled.
 
@@ -170,7 +174,7 @@ None for MVP — explicitly out of scope per the user. `apply` overwrites the de
 ## Machine-specific overrides
 Two different axes, two different mechanisms:
 - **OS-level** (every Mac should get it, every Windows box should get it): expressed in the manifest itself via per-OS `src`/`dest` tables (git's credential helper and `autocrlf`, ssh's `UseKeychain`, vscode's destination path).
-- **Machine-level** (this one server, this one work laptop): expressed as an untracked sibling file that the deployed config itself loads — `~/.bashrc.local`, `~/.ssh/config.local`, `~/.gitconfig.local` (via `[include]`), or Claude Code's native `~/.claude/settings.local.json`. `apply` never creates, reads, or overwrites these; they're the user's own, by convention, forever outside git.
+- **Machine-level** (this one server, this one laptop): expressed as an untracked sibling file that the deployed config itself loads — `~/.bashrc.local`, `~/.ssh/config.local`, `~/.gitconfig.local` (via `[include]`), or Claude Code's native `~/.claude/settings.local.json`. `apply` never creates, reads, or overwrites these; they're the user's own, by convention, forever outside git.
 - VS Code has no native include mechanism for `settings.json`, so machine-only VS Code settings are a documented manual step (see Non-goals), not a mechanism this tool builds.
 
 ## Milestones
@@ -187,14 +191,33 @@ Two different axes, two different mechanisms:
   - Deliverable: a `scripts` module holding `bw_backup.py` and `bw_ssh_key.py` (from the projects hub's `scripts` project), deployed as `bw-backup` and `bw-ssh-key` through a new `[[scripts]]` manifest table; `apply` lists them. They run on plain Python 3.11+, without `uv`.
   - Verify: `uv run pytest` passes; with `DOTFILES_HOME` set to a temp folder, `python3 dotfiles.py apply` prints the scripts section, both commands answer `--help` by name with `uv` off PATH, and `doctor scripts` reports both files `ok`.
 
+- [ ] M5: `install` installs a module completely
+  - Deliverable: `install <module ...>` resolves dependencies, installs missing software, copies files, then re-checks and reports anything incomplete (non-zero exit). A new top-level `depends = ["bash"]` in `module.toml` names modules that must be installed first; only hard dependencies are listed. With no names, `install` and `apply` list the modules and prompt for a choice (exit with the list when there is no terminal) instead of selecting everything. `apply` stays files-only. Any existing file that differs is first copied to `~/.dotfiles-backups/<timestamp>/<path relative to home>` (directory mode 700). After each install, PATH is refreshed (`~/.local/bin`, Homebrew, the Windows registry) so later steps find new commands.
+  - Verify: `uv run pytest` passes, covering dependency order, cycles, unknown names, backups, and the no-names prompt; `install starship` with a temporary `DOTFILES_HOME` also deploys `bash`, and a second run changes nothing and creates no backup.
+- [ ] M6: Every module owns its software
+  - Deliverable: add the missing `[[software]]` entries: Git (Git for Windows also supplies Git Bash, so it belongs to `bash` there), Vim, the OpenSSH client, and Claude Code. New modules: `docker`, `gh`, `multipass`. Dependencies: `starship`, `wezterm`, `scripts` -> `bash`; `gh` -> `git`. Every module installs the same way on every OS, through the preferred package manager: apt or snap on Linux, brew on macOS, winget on Windows. Linux targets Ubuntu and Debian/Raspberry Pi OS (64-bit): the distro's own apt package where it is good enough (Git, Vim, OpenSSH, `gh`), the vendor's signed apt repository for Docker, WezTerm, VS Code, and Claude Code (one small shared helper adds a repository and its key), and snap for Multipass. Starship and the Bitwarden CLI stay on verified GitHub releases on Linux, because neither has an apt package on Ubuntu 24.04 or an ARM64 snap. Docker's repository uses the same source and keyring paths as forge's Ansible role, so the two can't conflict. `winget` commands run without prompts. Fix the VS Code extension checks, which pipe to `grep` and so can't work under Windows' `cmd`.
+  - Verify: `uv run pytest` passes, including a test that every software entry has an install command on all three OSes; on a fresh Multipass VM, `install bash git gh docker vim claude wezterm vscode` succeeds, `doctor` on those modules is clean, and forge's `docker` role still applies afterwards.
+- [ ] M7: Secrets and logins, prompted in the terminal
+  - Deliverable: a `[[secrets]]` table (`name`, `dest`, optional `multiline`). `install` prompts with hidden input when `dest` is missing, writes it with mode 600, and never prints, logs, or backs it up; Enter skips it. First use: the forge SSH key in the `ssh` module. `gh` runs `gh auth login` when not signed in, without leaving `~/.gitconfig` drifted. `doctor` reports whether a secret is present, never its value. `bw-ssh-key` stays as an optional script.
+  - Verify: `uv run pytest` passes, including that a secret never appears in output; a throwaway key pasted into `install ssh` is accepted by `ssh-keygen -y`, and a second run doesn't prompt.
+- [ ] M8: One-line bootstrap for the `dotfiles` command, public repo
+  - Deliverable: `bootstrap.sh` (macOS/Linux) and `bootstrap.ps1` (Windows). Each clones the repo to `~/dev/dotfiles` (or fast-forwards an existing clone), writes a small `dotfiles` launcher to `~/.local/bin` that runs that clone's `dotfiles.py` with the first Python 3.11+ found, and puts `~/.local/bin` on PATH if it isn't already (shell startup file for bash and zsh; user PATH on Windows, where the launcher works from PowerShell, cmd, and Git Bash). It then prints the next command to run. It installs no software and applies no modules: if git or Python 3.11+ is missing, it stops and prints the command to install it. A short `README.md` gives the one-liners, commands, and module list. Audit the full git history with a secret scanner; the user then makes the repo public.
+  - Verify: on a fresh Multipass VM, `curl -fsSL https://raw.githubusercontent.com/tbeidlershenk/dotfiles/main/bootstrap.sh | bash` changes only the clone, the launcher, and PATH; in a new shell, `dotfiles install bash git vim` succeeds and `dotfiles doctor bash git vim` is clean; running the bootstrap again changes nothing.
+- [ ] M9: Clean-machine CI
+  - Deliverable: one GitHub Actions workflow that runs `pytest`, the bootstrap, then `dotfiles install` and `dotfiles doctor` on a few modules, on Ubuntu 24.04 and Debian containers (Debian stands in for Raspberry Pi OS) and on macOS and Windows runners, using the commit under test. The bootstrap and install each run twice.
+  - Verify: the workflow passes on all four, with the second run changing nothing.
+
 ## Risks & open questions
 - [non-blocking] The scripts' Bitwarden and SSH calls are only tested with mocks, and the launcher has only been run on Linux. Run each once on a real macOS and Windows machine.
 - [non-blocking] Scripts are runnable by name in bash only (including Git Bash), since PATH is set in `~/.bashrc`; not in PowerShell, cmd, or macOS's default zsh.
 - [resolved] Whether to merge `terminal-kit`'s wezterm/bash/readline/starship config as its own subsystem or split it into this project's generic module shape — resolved: split into four separate modules (`wezterm`, `bash`, `readline`, `starship`), each a plain TOML manifest + its real config files, so the module system stays uniform and the terminal-only pieces aren't special-cased.
 - [resolved] A real plaintext GitHub token was found in the current `~/.gitconfig` (`[user] token = ghp_...`) during planning — resolved: never read into or written by this repo; flagged to the user directly; the `git` module's design actively moves identity out of the tracked file and into `~/.gitconfig.local` so this can't recur. The user confirmed on 2026-12-30 that the token has been dealt with; nothing further to do here.
-- [non-blocking] `apt` package availability for WezTerm/Starship/VS Code varies by distro and release; the manifest's `linux` install command is best-effort, and `doctor`/`install` always have a `manual_url` fallback regardless, which matters most for the locked-down work machine anyway.
+- [non-blocking] `apt` package availability for WezTerm/Starship/VS Code varies by distro and release; the manifest's `linux` install command is best-effort, and `doctor`/`install` always have a `manual_url` fallback regardless.
 - [non-blocking] VS Code's `code` CLI shim wasn't on `PATH` on the Mac this was planned on (VS Code.app is installed, but "Shell Command: Install 'code' command in PATH" hadn't been run) — `doctor`'s VS Code software check will report this accurately rather than assuming the CLI exists; worth running that VS Code command manually on each machine once.
 - [non-blocking] If a tenth dot-directory needs something the manifest shape can't express (e.g. a destination that depends on an installed app's version, or a merge instead of a copy), that's a `/new-feature` later, not an MVP blocker — the three existing mechanisms (plain copy, per-OS src/dest, app-native include files) cover everything the user listed today.
+
+- [non-blocking] macOS and Windows CI runners come with many tools preinstalled, so they are weaker clean-machine tests than the Linux containers. Docker and Multipass themselves can't be fully tested in a container.
+- [non-blocking] Ubuntu 22.04 ships Python 3.10, which is too old; the bootstrap stops with a clear message there.
 
 ## Decision log
 - 2026-11-13: Project named `dotfiles`; archetypes `config` (deploying files across machines is the core job) + `tool` (apply/install/doctor are on-demand CLI commands, needing Interface/Algorithm/Output).
@@ -230,3 +253,10 @@ Two different axes, two different mechanisms:
 - 2026-12-30 (M4): `bw_ssh_key.py` names a real server and username (`tbeidlershenk@forge`), an exception to the rule that keeps those out of the `ssh` module. Revisit before making this repo public.
 - 2026-12-30 (fix): `[[software]]` entries can set `requires = "<command>"`; `install` skips the entry when that command is not on `PATH`. Without it, a machine lacking VS Code reported four failed extension installs and exited 1. Skips are counted separately and are not failures, like the `manual_url` fallback.
 - 2026-12-30: Linux installs for Starship and the Bitwarden CLI (user request) use `dotfiles/github_release.py`: latest stable GitHub release, x86_64 or ARM64, checked against GitHub's published SHA-256, extracted to `~/.local/bin`. No `sudo`, Node, or `curl | sh`. apt has neither on Ubuntu 24.04, and its Node is too old for the npm package. Uses Bitwarden's `bw-oss` (fully open source) build. `install` does not upgrade software that is already present. WezTerm and VS Code stay manual on Linux.
+- 2026-12-31: Scope widened from dotfiles to provisioning command-line tools on any of the user's machines (M5-M9). No profiles: the user picks modules by name, and installing a module installs its software, config, and dependencies.
+- 2026-12-31: `install` is extended rather than adding a `provision` command: one command that fully installs a module is simpler than two that overlap.
+- 2026-12-31: Back up every differing file before overwriting it, not just the first time: no state to track, and nothing is lost. Reverses the earlier no-backup decision, at the user's direction.
+- 2026-12-31: Secrets are prompted for in the terminal, not pulled from Bitwarden, for now (user decision).
+- 2026-12-31: The repo will become public so the bootstrap can be fetched with `curl` (user decision). A pattern scan of all 20 commits found only fake keys in a test. `bw_ssh_key.py` naming `tbeidlershenk@forge` is accepted: it is a private hostname and grants no access.
+- 2026-12-31: The bootstrap only clones the repo and puts a `dotfiles` command on PATH; it never installs software or applies modules (user decision). The command is a launcher script rather than a symlink, so it works the same on Windows.
+- 2026-12-31: Preferred package managers are apt/snap on Linux, brew on macOS, winget on Windows (user decision). No module is special-cased per machine: WezTerm and VS Code become installable on Linux too, and the user simply doesn't install modules a machine doesn't need.
