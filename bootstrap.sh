@@ -1,9 +1,9 @@
 #!/bin/sh
-# Sets up the `dotfiles` command on macOS and Linux:
-#   curl -fsSL https://raw.githubusercontent.com/tbeidlershenk/dotfiles/main/bootstrap.sh | bash
+# Sets up the `setup` command on macOS and Linux:
+#   curl -fsSL https://raw.githubusercontent.com/tbeidlershenk/setup/main/bootstrap.sh | bash
 # It clones the repo (or updates the clone), writes a launcher to ~/.local/bin, and puts that
 # directory on PATH. It installs no software and applies no config. Safe to run again.
-# DOTFILES_DIR changes where the clone goes; DOTFILES_REPO changes where it comes from.
+# SETUP_DIR changes where the clone goes; SETUP_REPO changes where it comes from.
 set -eu
 
 fail() {
@@ -32,19 +32,19 @@ have_python() {
 
 write_launcher() {
   mkdir -p "$bin"
-  cat >"$bin/dotfiles.partial" <<LAUNCHER
+  cat >"$bin/setup.partial" <<LAUNCHER
 #!/bin/sh
-# Written by the dotfiles bootstrap. Runs the clone with the first Python 3.11+ found.
+# Written by the setup bootstrap. Runs the clone with the first Python 3.11+ found.
 for py in python3 python py; do
   if "\$py" -c "import sys; sys.exit(sys.version_info < (3, 11))" >/dev/null 2>&1; then
-    exec "\$py" "$dir/dotfiles.py" "\$@"
+    exec "\$py" "$dir/main.py" "\$@"
   fi
 done
 echo "Error: Python 3.11 or newer not found on PATH." >&2
 exit 127
 LAUNCHER
-  chmod 755 "$bin/dotfiles.partial"
-  mv "$bin/dotfiles.partial" "$bin/dotfiles"
+  chmod 755 "$bin/setup.partial"
+  mv "$bin/setup.partial" "$bin/setup"
 }
 
 # Adds the PATH line to a startup file, unless the file already deals with ~/.local/bin (from an
@@ -52,7 +52,7 @@ LAUNCHER
 add_line() {
   if ! grep -qsF '.local/bin' "$1"; then
     # shellcheck disable=SC2016  # $HOME and $PATH are for the startup file to expand
-    printf '\n%s\n' 'export PATH="$HOME/.local/bin:$PATH"  # added by the dotfiles bootstrap' >>"$1"
+    printf '\n%s\n' 'export PATH="$HOME/.local/bin:$PATH"  # added by the setup bootstrap' >>"$1"
     echo "Added ~/.local/bin to PATH in $1"
   fi
 }
@@ -74,12 +74,12 @@ add_to_path() {
       return
       ;;
   esac
-  echo "Open a new shell to use the dotfiles command."
+  echo "Open a new shell to use the setup command."
 }
 
 main() {
-  repo=${DOTFILES_REPO:-https://github.com/tbeidlershenk/dotfiles.git}
-  dir=${DOTFILES_DIR:-$HOME/dev/dotfiles}
+  repo=${SETUP_REPO:-https://github.com/tbeidlershenk/setup.git}
+  dir=${SETUP_DIR:-$HOME/dev/setup}
   bin=$HOME/.local/bin
 
   # `git --version`, not `command -v`: macOS has a git stub that only offers to install it.
@@ -90,7 +90,7 @@ main() {
     echo "Updating $dir"
     git -C "$dir" pull --quiet --ff-only || fail "could not update $dir (see above)"
   elif [ -e "$dir" ]; then
-    fail "$dir exists but is not a git clone. Move it, or set DOTFILES_DIR."
+    fail "$dir exists but is not a git clone. Move it, or set SETUP_DIR."
   else
     echo "Cloning into $dir"
     git clone --quiet "$repo" "$dir" || fail "could not clone $repo (see above)"
@@ -98,7 +98,7 @@ main() {
 
   write_launcher
   add_to_path
-  echo "Then run: dotfiles install"
+  echo "Then run: setup install"
 }
 
 # Last line, so a download cut short runs nothing.

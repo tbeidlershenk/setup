@@ -1,4 +1,4 @@
-# dotfiles
+# setup
 
 Archetypes: config, tool
 
@@ -8,11 +8,11 @@ Configuration for the terminal, editor, shell, git, and ssh is currently copy-pa
 "Done" for the MVP: one command brings any of the listed dotfiles up to date on any of the three OSes by copying files (never symlinking), one command reports exactly what approved/installable software is missing (with a manual-install pointer when the OS package manager can't be trusted or doesn't have it), and adding a brand-new dotfile/dot-directory requires adding a folder, not touching the installer's code.
 
 ## Success criteria
-- [ ] A new dot-directory (e.g. a 10th module) can be added by creating `modules/<name>/module.toml` plus its files — no changes to `dotfiles.py` or the `dotfiles/` package are required for the common case (plain file copy, optionally varying by OS).
+- [ ] A new dot-directory (e.g. a 10th module) can be added by creating `modules/<name>/module.toml` plus its files — no changes to `main.py` or the `setup/` package are required for the common case (plain file copy, optionally varying by OS).
 - [ ] `apply` copies (never symlinks) every selected module's files to their real destinations on macOS, Linux, and Windows, creating parent directories as needed.
 - [ ] `doctor` reports, per module: which files are missing or differ from the repo (drift), and which required software is installed vs. missing — and for anything it can't or shouldn't auto-install (no reliable package-manager entry), it prints a manual-install pointer (URL or package name) instead of failing silently.
 - [ ] `install` installs missing required software through the current OS's package manager (brew / winget / apt) where a manifest entry exists for it, and never shells out to an unreviewed remote script.
-- [ ] All three command surfaces (`apply`, `install`, `doctor`) run unmodified on macOS, Linux, and Windows by dispatching on the detected OS, and tests exercise all three OS branches without touching the real `$HOME` (via a `DOTFILES_HOME` override).
+- [ ] All three command surfaces (`apply`, `install`, `doctor`) run unmodified on macOS, Linux, and Windows by dispatching on the detected OS, and tests exercise all three OS branches without touching the real `$HOME` (via a `SETUP_HOME` override).
 - [ ] Modules exist for: wezterm, bash, readline, starship, claude, vscode, ssh, git, vim — covering every dot-directory the user listed.
 - [ ] No real secret (the leaked GitHub token found in the current `~/.gitconfig` during planning, any SSH private key, any API key) is ever written into this repo.
 
@@ -26,7 +26,7 @@ Configuration for the terminal, editor, shell, git, and ssh is currently copy-pa
 
 ### Non-goals
 - Symlinks. Explicitly ruled out by the user; `apply` always copies.
-- A restore command. From M5, `apply` and `install` save any file they are about to overwrite under `~/.dotfiles-backups/`; restoring is copying it back by hand.
+- A restore command. From M5, `apply` and `install` save any file they are about to overwrite under `~/.setup-backups/`; restoring is copying it back by hand.
 - Piping third-party remote scripts into a shell. This repo's own bootstrap script (M8) is fetched with `curl` but installs no software. Homebrew is installed by the user, from the command the tool prints when `brew` is missing. Starship and the Bitwarden CLI on Linux are installed from checksum-verified GitHub release binaries.
 - Syncing SSH private keys, `known_hosts`, or `authorized_keys`. Only the shareable parts of `~/.ssh/config` (a `Host *` baseline) are managed; keys and host identities stay machine-local and out of git entirely.
 - Deep-merging JSON settings per machine. `.claude/settings.json` gets this for free via Claude Code's native `settings.local.json`; `.vscode/settings.json` has no equivalent, so purely machine-specific VS Code settings (e.g. a `security.allowedUNCHosts` entry) are added by hand after `apply`, not tracked by this repo.
@@ -42,7 +42,7 @@ Configuration for the terminal, editor, shell, git, and ssh is currently copy-pa
 None. Everything is local file copying and local OS package managers (brew/winget/apt) or printed manual-install URLs. No API keys, no caching needed. The only network calls the tool makes itself are `github_release.py`'s, to GitHub's public releases API and downloads.
 
 ## Runtime & environments
-Runs on demand only, invoked by the user from a terminal: `dotfiles apply|install|doctor [module ...]`. Targets, per the user's machine list:
+Runs on demand only, invoked by the user from a terminal: `setup apply|install|doctor [module ...]`. Targets, per the user's machine list:
 - Ubuntu 24.04 LTS home server → `linux` branch (apt, or manual pointer).
 - Personal M1 MacBook → `macos` branch (brew).
 - Two Windows PCs → `windows` branch (winget).
@@ -61,9 +61,9 @@ No component is always-on or scheduled.
 
 ## Design
 ```
-projects/dotfiles/
-  dotfiles.py              # CLI entry point: apply / install / doctor
-  dotfiles/
+setup/ (repo)
+  main.py              # CLI entry point: apply / install / doctor
+  setup/
     __init__.py
     platform.py            # current_os() -> "macos"|"linux"|"windows"; package-manager dispatch
     manifest.py            # loads modules/*/module.toml, resolves per-OS src/dest for the current OS
@@ -83,7 +83,7 @@ projects/dotfiles/
     vscode/module.toml, settings.json, keybindings.json
     scripts/module.toml, bw_backup.py, bw_ssh_key.py
   tests/
-    conftest.py            # fake $HOME fixture (tmp_path + DOTFILES_HOME env var), never the real home
+    conftest.py            # fake $HOME fixture (tmp_path + SETUP_HOME env var), never the real home
     test_manifest.py, test_apply.py, test_doctor.py, test_install.py, test_scripts.py
     test_bw_backup.py, test_bw_ssh_key.py
   pyproject.toml
@@ -120,7 +120,7 @@ description = "Export an encrypted, re-importable Bitwarden vault backup"
 ```
 Each is copied to `~/.local/bin/<name>` (put on PATH by the `bash` module) and made executable. Scripts start with a few `sh` lines that run the file with the first Python 3.11+ found among `python3`, `python` and `py`.
 
-**`apply [module...]`** resolves each file/dir for the current OS, creates parent directories, backs up any existing file that differs to `~/.dotfiles-backups/<timestamp>/`, and copies bytes from the repo to the destination. Identical files are skipped, so re-running changes nothing. With no names, `apply` and `install` list the modules and ask.
+**`apply [module...]`** resolves each file/dir for the current OS, creates parent directories, backs up any existing file that differs to `~/.setup-backups/<timestamp>/`, and copies bytes from the repo to the destination. Identical files are skipped, so re-running changes nothing. With no names, `apply` and `install` list the modules and ask.
 
 **`doctor [module...]`**: for every resolved file, reports `ok` (bytes match the repo), `drift` (destination exists and differs — shown so you can look before the next `apply` replaces it), or `missing`. For every `[[software]]` entry, runs `check`; reports `installed` or `missing`, and for `missing` always prints the manual pointer alongside whatever OS install command would be used, so it's useful even on a machine where `install` isn't allowed to run anything.
 
@@ -134,10 +134,10 @@ Each is copied to `~/.local/bin/<name>` (put on PATH by the `bash` module) and m
 - Everything else (OS-level, not machine-level, variance: git's `autocrlf`/`credential.helper`, ssh's `UseKeychain`, vscode's settings destination) is handled by the manifest's per-OS `src`/`dest` tables above.
 
 ## Interface
-`dotfiles <apply|install|doctor> [module ...]`, the launcher written by the bootstrap scripts. With no module names, `doctor` checks all modules; `apply` and `install` list them and ask. Example invocations:
-- `dotfiles.py doctor` — report file drift and software status for every module.
-- `dotfiles.py apply git ssh` — copy only the `git` and `ssh` modules' files to their real destinations.
-- `dotfiles.py install starship` — install Starship, its config, and the `bash` module it depends on.
+`setup <apply|install|doctor> [module ...]`, the launcher written by the bootstrap scripts. With no module names, `doctor` checks all modules; `apply` and `install` list them and ask. Example invocations:
+- `main.py doctor` — report file drift and software status for every module.
+- `main.py apply git ssh` — copy only the `git` and `ssh` modules' files to their real destinations.
+- `main.py install starship` — install Starship, its config, and the `bash` module it depends on.
 
 ## Algorithm
 1. `platform.py` detects the current OS (`platform.system()` mapped to `macos`/`linux`/`windows`).
@@ -171,7 +171,7 @@ All copies, no symlinks, per the user's explicit requirement.
 `apply` is a deterministic copy from a tracked source to a fixed destination, with no merging, so running it twice gives byte-identical results and the second run writes and backs up nothing. Drift (a destination edited directly) isn't prevented, only detected: `doctor` reports it, and `apply` backs the edited file up before replacing it.
 
 ## Rollback
-No restore command. Every existing file that `apply` or `install` replaces is first copied to `~/.dotfiles-backups/<timestamp>/<path relative to home>` (directory mode 700); copy it back by hand to undo. Backups are never deleted automatically.
+No restore command. Every existing file that `apply` or `install` replaces is first copied to `~/.setup-backups/<timestamp>/<path relative to home>` (directory mode 700); copy it back by hand to undo. Backups are never deleted automatically.
 
 ## Machine-specific overrides
 Two different axes, two different mechanisms:
@@ -204,7 +204,7 @@ Two different axes, two different mechanisms:
   - Verify: `uv run pytest` passes, including the tracked git configs run through real git; with a throwaway home, `install gh` on a terminal offers the sign-in, and `~/.gitconfig` still matches the repo afterwards; `git ls-remote` on a private repo works with only the tracked config and an existing `gh` login.
 - [ ] M8: One-line bootstrap for the `dotfiles` command, public repo
   - Deliverable: `bootstrap.sh` (macOS/Linux) and `bootstrap.ps1` (Windows). Each clones the repo to `~/dev/dotfiles` (or fast-forwards an existing clone), writes a small `dotfiles` launcher to `~/.local/bin` that runs that clone's `dotfiles.py` with the first Python 3.11+ found, and puts `~/.local/bin` on PATH if it isn't already (shell startup file for bash and zsh; user PATH on Windows, where the launcher works from PowerShell, cmd, and Git Bash). It then prints the next command to run. It installs no software and applies no modules: if git or Python 3.11+ is missing, it stops and prints the command to install it. A short `README.md` gives the one-liners, commands, and module list. Audit the full git history with a secret scanner; the user then makes the repo public.
-  - Verify: on a fresh Multipass VM, `curl -fsSL https://raw.githubusercontent.com/tbeidlershenk/dotfiles/main/bootstrap.sh | bash` changes only the clone, the launcher, and PATH; in a new shell, `dotfiles install bash git vim` succeeds and `dotfiles doctor bash git vim` is clean; running the bootstrap again changes nothing.
+  - Verify: on a fresh Multipass VM, `curl -fsSL https://raw.githubusercontent.com/tbeidlershenk/setup/main/bootstrap.sh | bash` changes only the clone, the launcher, and PATH; in a new shell, `setup install bash git vim` succeeds and `setup doctor bash git vim` is clean; running the bootstrap again changes nothing.
 - [ ] M9: Clean-machine CI
   - Deliverable: `.github/workflows/test.yml` runs `pytest` on all three OSes and `tests/verify_install.py` (install, doctor, install again) on clean Ubuntu 24.04 and Debian 13 containers (Debian stands in for Raspberry Pi OS), macOS, and Windows. Built early, with M6; runs the bootstrap (M8) twice first, from the commit under test. Not covered: Multipass on macOS, whose installer refuses to run on GitHub's virtual Macs, and forge's `docker` role after ours.
   - Verify: the workflow passes on all four, with the second run changing nothing.
@@ -271,3 +271,4 @@ Two different axes, two different mechanisms:
 - 2026-12-31 (M7): The git configs' GitHub helper must start with `!gh`: that is how `gh auth login` recognizes itself and skips writing to `~/.gitconfig`.
 - 2026-12-31 (M8): `dotfiles.py` has no `#!` line. Windows' `py` launcher obeys it, so the old `uv` one broke `py dotfiles.py` on machines without `uv`.
 - 2026-12-31 (M8): A gitleaks scan of all history found only the fake key in `tests/test_bw_ssh_key.py`.
+- 2026-12-31: Renamed from `dotfiles` to `setup` (user decision): the repo, command, clone folder (`~/dev/setup`), Python package, `SETUP_*` variables, and backup folder (`~/.setup-backups`). The entry point is `main.py`, because Python tools treat a top-level `setup.py` as a package build script. Milestones and log entries above keep the old names.

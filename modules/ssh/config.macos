@@ -1,4 +1,4 @@
-# dotfiles: managed file (~/.ssh/config), deployed by `dotfiles.py apply`. Real Host entries
+# setup: managed file (~/.ssh/config), deployed by `setup apply`. Real Host entries
 # (server names, usernames) go in ~/.ssh/config.local (untracked), loaded via the Include
 # above. Never add private keys, known_hosts, or real host/user names to this file.
 Include ~/.ssh/config.local

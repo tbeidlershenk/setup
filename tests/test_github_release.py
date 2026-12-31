@@ -8,7 +8,7 @@ import zipfile
 
 import pytest
 
-from dotfiles import github_release
+from setup import github_release
 
 
 def _archive(kind, name="tool", contents=b"binary"):

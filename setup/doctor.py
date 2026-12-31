@@ -1,12 +1,12 @@
-"""dotfiles.doctor: file-drift and software-status reporting."""
+"""setup.doctor: file-drift and software-status reporting."""
 import os
 import subprocess
 import sys
 from pathlib import Path
 
-from dotfiles.apply import resolve_dest, resolve_home, same_content
-from dotfiles.manifest import load_modules, resolved_files
-from dotfiles.platform import command_env, current_os, install_command_for
+from setup.apply import resolve_dest, resolve_home, same_content
+from setup.manifest import load_modules, resolved_files
+from setup.platform import command_env, current_os, install_command_for
 
 COLORS = {"ok": "32", "drift": "33", "missing": "31"}  # ANSI green / yellow / red
 

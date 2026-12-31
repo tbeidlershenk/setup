@@ -1,6 +1,6 @@
-"""dotfiles: CLI entry point, run by the launcher that the bootstrap scripts write.
+"""setup: CLI entry point, run by the launcher that the bootstrap scripts write.
 
-Usage: dotfiles <apply|install|doctor> [module ...]
+Usage: setup <apply|install|doctor> [module ...]
 With no module names, apply and install ask which ones; doctor checks all of them.
 
 No #! line: Windows' py launcher obeys it, and no single one works on every machine.
@@ -9,16 +9,16 @@ import argparse
 import sys
 from pathlib import Path
 
-from dotfiles.apply import apply_modules
-from dotfiles.doctor import doctor_modules
-from dotfiles.install import install_modules
-from dotfiles.prompt import choose_modules
+from setup.apply import apply_modules
+from setup.doctor import doctor_modules
+from setup.install import install_modules
+from setup.prompt import choose_modules
 
 MODULES_DIR = Path(__file__).resolve().parent / "modules"
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="dotfiles")
+    parser = argparse.ArgumentParser(prog="setup")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     apply_parser = subparsers.add_parser("apply", help="copy module files to their destinations")

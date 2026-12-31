@@ -1,4 +1,4 @@
-" dotfiles: managed file (~/.vimrc), deployed by `dotfiles.py apply`.
+" setup: managed file (~/.vimrc), deployed by `setup apply`.
 set nocompatible
 set number
 syntax on

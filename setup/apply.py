@@ -1,17 +1,17 @@
-"""dotfiles.apply: copy resolved module files to their destinations."""
+"""setup.apply: copy resolved module files to their destinations."""
 import os
 import shutil
 from datetime import datetime
 from pathlib import Path
 
-from dotfiles.manifest import SCRIPTS_DEST, Module, ScriptEntry, load_modules, resolved_files
+from setup.manifest import SCRIPTS_DEST, Module, ScriptEntry, load_modules, resolved_files
 
-BACKUPS_DIR = ".dotfiles-backups"  # under home; one timestamped directory per run
+BACKUPS_DIR = ".setup-backups"  # under home; one timestamped directory per run
 
 
 def resolve_home() -> Path:
-    """The home directory to resolve "~" against: $DOTFILES_HOME if set, else Path.home()."""
-    override = os.environ.get("DOTFILES_HOME")
+    """The home directory to resolve "~" against: $SETUP_HOME if set, else Path.home()."""
+    override = os.environ.get("SETUP_HOME")
     return Path(override) if override else Path.home()
 
 

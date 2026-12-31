@@ -1,4 +1,4 @@
-# dotfiles
+# setup
 
 A generic, copy-not-symlink provisioner for command-line tools and their config: `install` sets up modules completely (dependencies, software, files), `apply` deploys only the config files, `doctor` reports what's missing or drifted — all driven by a per-module `module.toml` manifest, identical across macOS, Ubuntu/Linux, and Windows.
 
@@ -7,17 +7,17 @@ Python 3.11+, stdlib only (`argparse`, `tomllib`, `shutil`, `pathlib`, `subproce
 
 ## Commands
 - Setup: `uv sync`
-- Run: `python3 dotfiles.py` from the checkout, or the `dotfiles` command that `bootstrap.sh`/`bootstrap.ps1` set up (it runs `~/dev/dotfiles`): `dotfiles <apply|install|doctor> [module ...]` (no names: `apply`/`install` ask, `doctor` checks all)
+- Run: `python3 main.py` from the checkout, or the `setup` command that `bootstrap.sh`/`bootstrap.ps1` set up (it runs `~/dev/setup`): `setup <apply|install|doctor> [module ...]` (no names: `apply`/`install` ask, `doctor` checks all)
 - Test / verify: `uv run pytest`. Real installs: `tests/verify_in_container.sh <image> [module ...]` locally on Linux; `.github/workflows/test.yml` does all OSes on push
-- Without uv (e.g. a locked-down Windows machine): the CLI is stdlib-only, so run it with the `py` launcher — `py dotfiles.py <apply|install|doctor> [module ...]`. Bare `python`/`python3` may hit the Microsoft Store alias stub unless App execution aliases are turned off in Settings. Tests: `py -m venv .venv`, install `pytest` into it, then run `py -m pytest` with that venv active.
+- Without uv (e.g. a locked-down Windows machine): the CLI is stdlib-only, so run it with the `py` launcher — `py main.py <apply|install|doctor> [module ...]`. Bare `python`/`python3` may hit the Microsoft Store alias stub unless App execution aliases are turned off in Settings. Tests: `py -m venv .venv`, install `pytest` into it, then run `py -m pytest` with that venv active.
 
 ## Layout
-- `bootstrap.sh`, `bootstrap.ps1` — fetched with `curl`/`irm` on a new machine; clone the repo and add the `dotfiles` command, installing nothing.
-- `dotfiles.py` — CLI entry point.
-- `dotfiles/` — `platform.py` (OS detection + package-manager dispatch), `manifest.py` (TOML loader, per-OS resolution), `apply.py`, `doctor.py`, `install.py`, `prompt.py` (module chooser), `apt.py` and `github_release.py` (Linux installs from apt, including vendor repositories, and from GitHub releases).
+- `bootstrap.sh`, `bootstrap.ps1` — fetched with `curl`/`irm` on a new machine; clone the repo and add the `setup` command, installing nothing.
+- `main.py` — CLI entry point.
+- `setup/` — `platform.py` (OS detection + package-manager dispatch), `manifest.py` (TOML loader, per-OS resolution), `apply.py`, `doctor.py`, `install.py`, `prompt.py` (module chooser), `apt.py` and `github_release.py` (Linux installs from apt, including vendor repositories, and from GitHub releases).
 - `modules/<name>/module.toml` + its real config files — the extension point. Add a new dot-directory by adding a folder here; no code changes needed for a plain copy, optionally varying by OS. List modules it can't work without in a top-level `depends = [...]`.
 - `modules/scripts/` — standalone scripts, deployed as commands to `~/.local/bin` via `[[scripts]]` entries.
-- `tests/` — fake-`$HOME` test suite via `DOTFILES_HOME`; never points at the real home directory.
+- `tests/` — fake-`$HOME` test suite via `SETUP_HOME`; never points at the real home directory.
 
 ## Adding a script
 Add `modules/scripts/<name>.py` and a `[[scripts]]` entry (`name`, `src`, `description`) in that module's `module.toml`; no other code changes. Each script:
@@ -35,10 +35,10 @@ These rules apply to every session in this project.
 4. **Pause after each milestone.** Update `STATUS.md`, summarize what changed, then stop and wait for the user's go-ahead before starting the next one.
 5. **No silent deviations.** If the plan needs to change, say so. Log the decision in `PLAN.md`'s Decision log and update the affected sections.
 6. **Blockers:** If a question blocks progress, add it to Risks & open questions as `[blocking]` and ask the user.
-7. **Secrets:** Never commit them. Add every new env var name to `.env.example`.
+7. **Secrets: this repo is public. Never put a secret in it**, in any file, commit message, test, doc, or CI log: no tokens, passwords, API keys, private keys, or recovery codes, not even briefly or in a branch, because git history and forks keep it. Check the diff before every commit. If one gets in, tell the user at once so they can revoke it; removing the commit is not enough. Tests use obviously fake values. Add every new env var name, without a value, to `.env.example`.
 8. **End of session:** Update `STATUS.md`, tick verified milestones in `PLAN.md`, then commit and push. Never force-push.
 
 ## Conventions
 - **Minimalism:** Build what was asked, the simplest way that works. Prefer fewer files and dependencies; add a dependency only when `PLAN.md` records why.
 - **Cross-platform:** Everything runs on Windows, macOS, and Linux. Write scripts in Python, use `pathlib`, never hardcode path separators or home directories, and detect the OS explicitly where behavior differs.
-- **Personal data:** Never commit tokens or credentials. The git identity in `modules/git/` is tracked on purpose; keep other personal data out.
+- **Personal data:** The repo is public. The git identity in `modules/git/` is tracked on purpose; keep other personal data out, including private host names, IP addresses, and anything about an employer. Machine-specific settings go in the untracked `*.local` files.

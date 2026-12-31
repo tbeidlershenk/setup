@@ -1,4 +1,4 @@
--- dotfiles: managed file, deployed by `dotfiles.py apply`. Edit the source in the repo,
+-- setup: managed file, deployed by `setup apply`. Edit the source in the repo,
 -- then re-run `apply` and reload WezTerm's config (prefix `r`) or restart WezTerm to pick
 -- up the change: this file is a plain copy, so editing it in place has no effect on its
 -- own and is overwritten by the next `apply`.

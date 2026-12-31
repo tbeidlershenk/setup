@@ -1,4 +1,4 @@
--- dotfiles: keymap. Prefix CTRL+b, then one unshifted key. WezTerm's per-OS defaults
+-- setup: keymap. Prefix CTRL+b, then one unshifted key. WezTerm's per-OS defaults
 -- are disabled so every OS gets exactly this table; the only per-OS difference is native
 -- copy/paste. Cheat sheet: CLAUDE.md.
 local wezterm = require 'wezterm'

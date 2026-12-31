@@ -17,7 +17,7 @@ dest.windows = "~/AppData/Roaming/Code/User/keybindings.json"
 name = "VS Code"
 check = "code --version"
 macos = "brew install --cask visual-studio-code"
-linux = "python3 -m dotfiles.apt code --repo vscode --uri https://packages.microsoft.com/repos/code --key https://packages.microsoft.com/keys/microsoft.asc --suite stable --component main"
+linux = "python3 -m setup.apt code --repo vscode --uri https://packages.microsoft.com/repos/code --key https://packages.microsoft.com/keys/microsoft.asc --suite stable --component main"
 windows = "winget install --exact --silent --source winget --accept-source-agreements --accept-package-agreements --id Microsoft.VisualStudioCode"
 manual_url = "https://code.visualstudio.com/download"
 

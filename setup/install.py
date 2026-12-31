@@ -1,4 +1,4 @@
-"""dotfiles.install: installs modules completely: dependencies, software, then files.
+"""setup.install: installs modules completely: dependencies, software, then files.
 
 Never shells out to an unreviewed remote script: a software entry with no install command for
 the current OS only prints its manual_url, subprocess is never called for it.
@@ -9,9 +9,9 @@ import sys
 import time
 from pathlib import Path
 
-from dotfiles.apply import apply_files, resolve_home
-from dotfiles.manifest import LoginEntry, SoftwareEntry, load_with_dependencies
-from dotfiles.platform import command_env, current_os, install_command_for
+from setup.apply import apply_files, resolve_home
+from setup.manifest import LoginEntry, SoftwareEntry, load_with_dependencies
+from setup.platform import command_env, current_os, install_command_for
 
 
 CHECK_RETRIES = 15  # after an install, 2 seconds apart
@@ -53,7 +53,7 @@ def install_software(label: str, software: SoftwareEntry, home: Path, repo_dir: 
 
     # flush: the installer writes straight to our stdout, so keep the order when piped
     print(f"{label} installing...", flush=True)
-    # cwd: the repo root, so `python3 -m dotfiles.github_release` resolves
+    # cwd: the repo root, so `python3 -m setup.github_release` resolves
     result = subprocess.run(install_cmd, shell=True, cwd=repo_dir, env=command_env(home))
     check = run_check(software, home)
     # Some software isn't usable until a service it installs has started (e.g. Multipass).

@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from dotfiles.apply import apply_modules
-from dotfiles.doctor import doctor_modules
-from dotfiles.platform import current_os
+from setup.apply import apply_modules
+from setup.doctor import doctor_modules
+from setup.platform import current_os
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
 

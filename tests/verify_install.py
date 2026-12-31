@@ -1,4 +1,4 @@
-"""Bootstraps the dotfiles command and installs modules for real, then checks the result. For CI
+"""Bootstraps the setup command and installs modules for real, then checks the result. For CI
 and throwaway machines: it changes this machine and is not collected by pytest.
 
 Usage: python3 tests/verify_install.py [module ...]   (default: every module)
@@ -37,17 +37,17 @@ def bootstrap(title: str) -> str:
     """Run the bootstrap the way the README does, but from this checkout."""
     # CI machines may have ~/.local/bin on PATH already; a new machine doesn't.
     path = os.pathsep.join(p for p in os.environ["PATH"].split(os.pathsep) if Path(p) != BIN)
-    env = {**os.environ, "PATH": path, "SHELL": SHELL, "DOTFILES_REPO": str(ROOT)}
+    env = {**os.environ, "PATH": path, "SHELL": SHELL, "SETUP_REPO": str(ROOT)}
     if WINDOWS:
         # powershell is Windows' built-in 5.1, the oldest version supported.
-        script = f"Get-Content -Raw '{ROOT / 'bootstrap.ps1'}' | Invoke-Expression; dotfiles --help; exit $LASTEXITCODE"
+        script = f"Get-Content -Raw '{ROOT / 'bootstrap.ps1'}' | Invoke-Expression; setup --help; exit $LASTEXITCODE"
         return run(title, ["powershell", "-NoProfile", "-Command", "$ErrorActionPreference='Stop'; " + script], env=env)
     with open(ROOT / "bootstrap.sh") as script:
         return run(title, ["bash"], stdin=script, env=env)
 
 
 def new_shell_command() -> list[str]:
-    """`dotfiles` as a newly opened shell finds it."""
+    """`setup` as a newly opened shell finds it."""
     if WINDOWS:
         import winreg
 
@@ -56,12 +56,12 @@ def new_shell_command() -> list[str]:
                 sys.exit("FAILED: the launcher is not on the user PATH")
         # Git Bash finds the launcher without an extension.
         bash = r"C:\Program Files\Git\bin\bash.exe"
-        run("dotfiles in Git Bash", [bash, "-c", '"$HOME/.local/bin/dotfiles" --help'])
-        return [str(BIN / "dotfiles.cmd")]
+        run("setup in Git Bash", [bash, "-c", '"$HOME/.local/bin/setup" --help'])
+        return [str(BIN / "setup.cmd")]
     clean_path = "/usr/local/bin:/usr/bin:/bin"
     env = {**os.environ, "PATH": clean_path}
-    run("dotfiles in a new shell", [SHELL, "-lic", "command -v dotfiles"], env=env)
-    return [str(BIN / "dotfiles")]
+    run("setup in a new shell", [SHELL, "-lic", "command -v setup"], env=env)
+    return [str(BIN / "setup")]
 
 
 bootstrap("bootstrap")
@@ -73,12 +73,12 @@ if "Added" in bootstrap("bootstrap again"):
 run("a failure is reported", [*command, "install", "no-such-module"], expect=1)
 
 
-def dotfiles(subcommand: str) -> str:
+def setup(subcommand: str) -> str:
     return run(f"{subcommand} {' '.join(modules)}", [*command, subcommand, *modules])
 
 
-dotfiles("install")
-dotfiles("doctor")
-if "0 installed, 0 files written, 0 incomplete" not in dotfiles("install"):
+setup("install")
+setup("doctor")
+if "0 installed, 0 files written, 0 incomplete" not in setup("install"):
     sys.exit("FAILED: the second install changed something")
 print("\nOK: bootstrapped, installed, verified, and unchanged by a second run")

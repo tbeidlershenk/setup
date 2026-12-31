@@ -2,11 +2,11 @@ import os
 import sys
 import types
 
-from dotfiles.platform import command_env
+from setup.platform import command_env
 
 
 def test_command_env_adds_local_bin_once_without_touching_our_path(tmp_path, monkeypatch):
-    monkeypatch.setattr("dotfiles.platform.current_os", lambda: "linux")
+    monkeypatch.setattr("setup.platform.current_os", lambda: "linux")
     local_bin = str(tmp_path / ".local" / "bin")
     monkeypatch.setenv("PATH", "first")
     assert command_env(tmp_path)["PATH"].split(os.pathsep) == ["first", local_bin, "/snap/bin"]
@@ -17,7 +17,7 @@ def test_command_env_adds_local_bin_once_without_touching_our_path(tmp_path, mon
 
 
 def test_command_env_adds_homebrew_on_macos(tmp_path, monkeypatch):
-    monkeypatch.setattr("dotfiles.platform.current_os", lambda: "macos")
+    monkeypatch.setattr("setup.platform.current_os", lambda: "macos")
     monkeypatch.setenv("PATH", "first")
     assert "/opt/homebrew/bin" in command_env(tmp_path)["PATH"]
 
@@ -42,7 +42,7 @@ def test_command_env_adds_registry_path_on_windows(tmp_path, monkeypatch):
         HKEY_LOCAL_MACHINE="machine", HKEY_CURRENT_USER="user", OpenKey=Key, QueryValueEx=query
     )
     monkeypatch.setitem(sys.modules, "winreg", fake)
-    monkeypatch.setattr("dotfiles.platform.current_os", lambda: "windows")
+    monkeypatch.setattr("setup.platform.current_os", lambda: "windows")
     monkeypatch.setenv("PATH", "first")
     path = command_env(tmp_path)["PATH"].split(os.pathsep)
     assert path == ["first", str(tmp_path / ".local" / "bin"), "machine-dir"]

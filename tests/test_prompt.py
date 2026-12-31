@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from dotfiles.prompt import choose_modules
+from setup.prompt import choose_modules
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
 

@@ -2,7 +2,7 @@ import sys
 
 import pytest
 
-from dotfiles import apt
+from setup import apt
 
 KEY = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\nfake\n"
 REPO_ARGS = [

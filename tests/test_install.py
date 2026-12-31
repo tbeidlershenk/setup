@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from dotfiles.install import install_modules
+from setup.install import install_modules
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
 
@@ -61,10 +61,10 @@ def _make_fake_run(install_calls, check_ok=False, install_ok=True):
 )
 def test_install_picks_correct_command_per_os(fake_home, tmp_path, monkeypatch, capsys, os_name, expected_cmd):
     modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
-    monkeypatch.setattr("dotfiles.install.current_os", lambda: os_name)
-    monkeypatch.setattr("dotfiles.install.shutil.which", lambda cmd, path: f"/bin/{cmd}")
+    monkeypatch.setattr("setup.install.current_os", lambda: os_name)
+    monkeypatch.setattr("setup.install.shutil.which", lambda cmd, path: f"/bin/{cmd}")
     install_calls = []
-    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(install_calls))
+    monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run(install_calls))
 
     ok = install_modules(modules_dir, ["fake"])
     out = capsys.readouterr().out
@@ -78,9 +78,9 @@ def test_install_with_no_os_command_prints_manual_url_and_skips_subprocess(
     fake_home, tmp_path, monkeypatch, capsys
 ):
     modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
-    monkeypatch.setattr("dotfiles.install.current_os", lambda: "linux")  # no linux command above
+    monkeypatch.setattr("setup.install.current_os", lambda: "linux")  # no linux command above
     install_calls = []
-    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(install_calls))
+    monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run(install_calls))
 
     ok = install_modules(modules_dir, ["fake"])
     out = capsys.readouterr().out
@@ -93,9 +93,9 @@ def test_install_with_no_os_command_prints_manual_url_and_skips_subprocess(
 
 def test_install_skips_already_installed_software(fake_home, tmp_path, monkeypatch, capsys):
     modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
-    monkeypatch.setattr("dotfiles.install.current_os", lambda: "macos")
+    monkeypatch.setattr("setup.install.current_os", lambda: "macos")
     install_calls = []
-    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(install_calls, check_ok=True))
+    monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run(install_calls, check_ok=True))
 
     ok = install_modules(modules_dir, ["fake"])
     out = capsys.readouterr().out
@@ -107,11 +107,11 @@ def test_install_skips_already_installed_software(fake_home, tmp_path, monkeypat
 
 def test_install_reports_failure_on_nonzero_exit(fake_home, tmp_path, monkeypatch, capsys):
     modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
-    monkeypatch.setattr("dotfiles.install.shutil.which", lambda cmd, path: f"/bin/{cmd}")
-    monkeypatch.setattr("dotfiles.install.current_os", lambda: "macos")
+    monkeypatch.setattr("setup.install.shutil.which", lambda cmd, path: f"/bin/{cmd}")
+    monkeypatch.setattr("setup.install.current_os", lambda: "macos")
     install_calls = []
     monkeypatch.setattr(
-        "dotfiles.install.subprocess.run", _make_fake_run(install_calls, install_ok=False)
+        "setup.install.subprocess.run", _make_fake_run(install_calls, install_ok=False)
     )
 
     ok = install_modules(modules_dir, ["fake"])
@@ -128,12 +128,12 @@ def test_install_skips_software_whose_required_command_is_missing(
 ):
     toml = _FAKE_SOFTWARE_TOML + 'requires = "fakehost"\n'
     modules_dir = _write_module(tmp_path, "fake", toml)
-    monkeypatch.setattr("dotfiles.install.current_os", lambda: "macos")
+    monkeypatch.setattr("setup.install.current_os", lambda: "macos")
     monkeypatch.setattr(
-        "dotfiles.install.shutil.which", lambda cmd, path: f"/bin/{cmd}" if on_path else None
+        "setup.install.shutil.which", lambda cmd, path: f"/bin/{cmd}" if on_path else None
     )
     install_calls = []
-    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(install_calls))
+    monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run(install_calls))
 
     ok = install_modules(modules_dir, ["fake"])
     out = capsys.readouterr().out
@@ -147,13 +147,13 @@ def test_install_detects_software_still_missing_after_a_successful_command(
     fake_home, tmp_path, monkeypatch, capsys
 ):
     modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
-    monkeypatch.setattr("dotfiles.install.shutil.which", lambda cmd, path: f"/bin/{cmd}")
-    monkeypatch.setattr("dotfiles.install.current_os", lambda: "macos")
+    monkeypatch.setattr("setup.install.shutil.which", lambda cmd, path: f"/bin/{cmd}")
+    monkeypatch.setattr("setup.install.current_os", lambda: "macos")
     monkeypatch.setattr(
-        "dotfiles.install.subprocess.run",
+        "setup.install.subprocess.run",
         lambda cmd, capture_output=False, **kwargs: _FakeCompleted(1 if capture_output else 0),
     )
-    monkeypatch.setattr("dotfiles.install.time.sleep", lambda seconds: None)
+    monkeypatch.setattr("setup.install.time.sleep", lambda seconds: None)
     assert install_modules(modules_dir, ["fake"]) is False
     out = capsys.readouterr().out
     assert "still fails" in out and "why it failed" in out
@@ -164,7 +164,7 @@ def test_install_also_installs_dependencies_and_files_then_changes_nothing(
     fake_home, monkeypatch, capsys
 ):
     install_calls = []
-    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(install_calls))
+    monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run(install_calls))
     (fake_home / ".bashrc").write_text("mine\n")
 
     assert install_modules(MODULES_DIR, ["starship"]) is True
@@ -173,27 +173,27 @@ def test_install_also_installs_dependencies_and_files_then_changes_nothing(
     assert len(install_calls) == 1
     assert (fake_home / ".config" / "starship.toml").is_file()
     assert (fake_home / ".bash_profile").is_file()
-    [backup_dir] = (fake_home / ".dotfiles-backups").iterdir()
+    [backup_dir] = (fake_home / ".setup-backups").iterdir()
     assert (backup_dir / ".bashrc").read_text() == "mine\n"
 
     assert install_modules(MODULES_DIR, ["starship"]) is True
     assert "0 installed, 0 files written, 0 incomplete" in capsys.readouterr().out
     assert len(install_calls) == 1
-    assert list((fake_home / ".dotfiles-backups").iterdir()) == [backup_dir]
+    assert list((fake_home / ".setup-backups").iterdir()) == [backup_dir]
 
 
 def test_failed_software_does_not_stop_the_files(fake_home, monkeypatch):
-    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run([], install_ok=False))
+    monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run([], install_ok=False))
     assert install_modules(MODULES_DIR, ["starship"]) is False
     assert (fake_home / ".config" / "starship.toml").is_file()
 
 
 def test_missing_homebrew_prints_how_to_install_it(fake_home, tmp_path, monkeypatch, capsys):
     modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
-    monkeypatch.setattr("dotfiles.install.current_os", lambda: "macos")
-    monkeypatch.setattr("dotfiles.install.shutil.which", lambda cmd, path: None)
+    monkeypatch.setattr("setup.install.current_os", lambda: "macos")
+    monkeypatch.setattr("setup.install.shutil.which", lambda cmd, path: None)
     install_calls = []
-    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(install_calls))
+    monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run(install_calls))
     assert install_modules(modules_dir, ["fake"]) is False
     assert install_calls == []
     assert "needs Homebrew" in capsys.readouterr().out
@@ -201,14 +201,14 @@ def test_missing_homebrew_prints_how_to_install_it(fake_home, tmp_path, monkeypa
 
 def test_install_waits_for_software_that_needs_a_moment_to_start(fake_home, tmp_path, monkeypatch):
     modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML)
-    monkeypatch.setattr("dotfiles.install.current_os", lambda: "windows")
+    monkeypatch.setattr("setup.install.current_os", lambda: "windows")
     checks = iter([1, 1, 1, 0])  # before installing, then two failures while it starts
     monkeypatch.setattr(
-        "dotfiles.install.subprocess.run",
+        "setup.install.subprocess.run",
         lambda cmd, capture_output=False, **kwargs: _FakeCompleted(next(checks) if capture_output else 0),
     )
     sleeps = []
-    monkeypatch.setattr("dotfiles.install.time.sleep", sleeps.append)
+    monkeypatch.setattr("setup.install.time.sleep", sleeps.append)
     assert install_modules(modules_dir, ["fake"]) is True
     assert sleeps == [2, 2]
 
@@ -225,7 +225,7 @@ def _install_with_login(tmp_path, monkeypatch, answer, tty=True):
     """Install a module that has a login; returns (result, login commands run)."""
     modules_dir = _write_module(tmp_path, "fake", _LOGIN_TOML)
     ran = []
-    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run(ran))
+    monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run(ran))
     monkeypatch.setattr("sys.stdin.isatty", lambda: tty, raising=False)
 
     def fake_input(prompt):
@@ -251,7 +251,7 @@ def test_login_is_optional(fake_home, tmp_path, monkeypatch, capsys, answer, tty
 
 def test_login_is_not_offered_when_the_software_is_missing(fake_home, tmp_path, monkeypatch, capsys):
     modules_dir = _write_module(tmp_path, "fake", _FAKE_SOFTWARE_TOML + _LOGIN_TOML)
-    monkeypatch.setattr("dotfiles.install.current_os", lambda: "linux")  # no linux command
-    monkeypatch.setattr("dotfiles.install.subprocess.run", _make_fake_run([]))
+    monkeypatch.setattr("setup.install.current_os", lambda: "linux")  # no linux command
+    monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run([]))
     assert install_modules(modules_dir, ["fake"]) is False
     assert "sign" not in capsys.readouterr().out

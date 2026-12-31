@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from dotfiles.apply import apply_modules
-from dotfiles.doctor import doctor_modules
-from dotfiles.manifest import load_module
+from setup.apply import apply_modules
+from setup.doctor import doctor_modules
+from setup.manifest import load_module
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
 SCRIPTS = load_module(MODULES_DIR / "scripts").scripts

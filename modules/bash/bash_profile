@@ -1,4 +1,4 @@
-# dotfiles: managed file (~/.bash_profile), deployed by `dotfiles.py apply`.
+# setup: managed file (~/.bash_profile), deployed by `setup apply`.
 # Login shells (Git Bash, WezTerm's `bash -l`, macOS) read this file and not ~/.bashrc,
 # so load the login environment first, then the interactive config.
 

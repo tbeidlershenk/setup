@@ -2,14 +2,14 @@ from pathlib import Path
 
 import pytest
 
-from dotfiles.manifest import (
+from setup.manifest import (
     load_module,
     load_modules,
     load_with_dependencies,
     resolve_for_os,
     resolved_files,
 )
-from dotfiles.platform import current_os
+from setup.platform import current_os
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
 
@@ -67,7 +67,7 @@ def test_load_module_wezterm_has_dirs_and_software():
     assert software.check == "wezterm --version"
     assert software.install_commands["macos"] == "brew install --cask wezterm"
     assert software.install_commands["windows"].endswith("--id wez.wezterm")
-    assert "dotfiles.apt wezterm" in software.install_commands["linux"]
+    assert "setup.apt wezterm" in software.install_commands["linux"]
     assert software.manual_url
 
 
@@ -122,6 +122,6 @@ def test_software_check_can_vary_by_os(tmp_path, monkeypatch):
     (tmp_path / "a" / "module.toml").write_text(
         '[[software]]\nname = "A"\ncheck.macos = "m"\ncheck.linux = "l"\ncheck.windows = "w"\n'
     )
-    monkeypatch.setattr("dotfiles.manifest.current_os", lambda: "windows")
+    monkeypatch.setattr("setup.manifest.current_os", lambda: "windows")
     [software] = load_module(tmp_path / "a").software
     assert software.check == "w"

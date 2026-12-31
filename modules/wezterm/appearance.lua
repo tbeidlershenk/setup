@@ -1,4 +1,4 @@
--- dotfiles: colors, font, tab bar, and window look. Same on every OS.
+-- setup: colors, font, tab bar, and window look. Same on every OS.
 local wezterm = require 'wezterm'
 
 local M = {}
@@ -9,7 +9,7 @@ function M.apply(config)
   config.color_scheme = M.color_scheme
   local scheme = wezterm.color.get_builtin_schemes()[M.color_scheme]
 
-  -- Geist Mono is bundled in ./fonts (SIL OFL, deployed by dotfiles), so no OS install is
+  -- Geist Mono is bundled in ./fonts (SIL OFL, deployed by setup), so no OS install is
   -- needed. The prompt and configs are plain ASCII, so every character comes from it.
   -- (WezTerm still keeps its own built-in fallbacks for text that programs print.)
   config.font_dirs = { wezterm.config_dir .. '/fonts' }

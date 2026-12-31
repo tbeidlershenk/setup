@@ -1,4 +1,4 @@
-# dotfiles: managed file (~/.bashrc), deployed by `dotfiles.py apply`.
+# setup: managed file (~/.bashrc), deployed by `setup apply`.
 # Edit it in the repo. Per-machine settings go in ~/.bashrc.local (untracked), loaded last.
 # Keep this file bash 3.2-compatible (macOS /bin/bash): no associative arrays, ${var,,}, or mapfile.
 
@@ -109,11 +109,11 @@ fi
 
 # --- Prompt ----------------------------------------------------------------
 # The real login name for the prompt: $USER on macOS/Linux, $USERNAME in Git Bash.
-DOTFILES_USER="${USER:-${USERNAME:-}}"
-[ -n "$DOTFILES_USER" ] || DOTFILES_USER="$(id -un 2>/dev/null)"
-export DOTFILES_USER
+SETUP_USER="${USER:-${USERNAME:-}}"
+[ -n "$SETUP_USER" ] || SETUP_USER="$(id -un 2>/dev/null)"
+export SETUP_USER
 
-# Starship when installed (`dotfiles install starship`);
+# Starship when installed (`setup install starship`);
 # otherwise a plain prompt so the shell still starts cleanly.
 if command -v starship >/dev/null 2>&1; then
   eval "$(starship init bash)"

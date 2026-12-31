@@ -1,4 +1,4 @@
-"""dotfiles.manifest: loads modules/*/module.toml and resolves per-OS values.
+"""setup.manifest: loads modules/*/module.toml and resolves per-OS values.
 
 A `module.toml` value for `src`/`dest`/`check` is either a plain string (used as-is
 on every OS) or a table with per-OS keys, e.g. `src.macos = "..."`,
@@ -10,7 +10,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from dotfiles.platform import current_os
+from setup.platform import current_os
 
 _OS_NAMES = ("macos", "linux", "windows")
 

@@ -1,4 +1,4 @@
--- dotfiles: which shell new tabs run. Git Bash on Windows, bash everywhere else.
+-- setup: which shell new tabs run. Git Bash on Windows, bash everywhere else.
 -- To pin a different shell on one machine, set config.default_prog in local.lua.
 local wezterm = require 'wezterm'
 
@@ -49,7 +49,7 @@ function M.apply(config)
     if bash then
       config.default_prog = { bash, '-li' }
     else
-      wezterm.log_warn('dotfiles: Git Bash not found; run `dotfiles install bash`')
+      wezterm.log_warn('setup: Git Bash not found; run `setup install bash`')
     end
   else
     config.default_prog = { first_existing(M.unix_bash_candidates()) or 'bash', '-l' }

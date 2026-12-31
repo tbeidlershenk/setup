@@ -1,4 +1,4 @@
-"""dotfiles.platform: OS detection and per-OS package-manager dispatch."""
+"""setup.platform: OS detection and per-OS package-manager dispatch."""
 import os
 import sys
 from pathlib import Path

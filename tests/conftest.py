@@ -11,6 +11,6 @@ MODULES_DIR = PROJECT_ROOT / "modules"
 
 @pytest.fixture
 def fake_home(tmp_path, monkeypatch):
-    """Point DOTFILES_HOME at a tmp_path so apply/tests never touch the real $HOME."""
-    monkeypatch.setenv("DOTFILES_HOME", str(tmp_path))
+    """Point SETUP_HOME at a tmp_path so apply/tests never touch the real $HOME."""
+    monkeypatch.setenv("SETUP_HOME", str(tmp_path))
     return tmp_path

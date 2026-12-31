@@ -1,4 +1,4 @@
-# dotfiles: managed file (~/.gitconfig), deployed by `dotfiles.py apply`. Identity (name/email)
+# setup: managed file (~/.gitconfig), deployed by `setup apply`. Identity (name/email)
 # is tracked here; ~/.gitconfig.local (untracked, loaded via the [include] below) can override
 # it, e.g. with a work email. Never add tokens or credentials to this file.
 [pull]

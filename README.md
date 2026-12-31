@@ -1,4 +1,4 @@
-# dotfiles
+# setup
 
 Sets up the command-line tools I use, with their config, on any macOS, Linux (Ubuntu, Debian, Raspberry Pi OS), or Windows machine. Pick modules by name; each one brings its software, settings, and dependencies.
 
@@ -9,29 +9,29 @@ You need git and Python 3.11 or newer; if either is missing, the script says how
 macOS and Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/tbeidlershenk/dotfiles/main/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/tbeidlershenk/setup/main/bootstrap.sh | bash
 ```
 
 Windows, in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/tbeidlershenk/dotfiles/main/bootstrap.ps1 | iex
+irm https://raw.githubusercontent.com/tbeidlershenk/setup/main/bootstrap.ps1 | iex
 ```
 
-This clones the repo to `~/dev/dotfiles` and adds the `dotfiles` command. It installs nothing else. Run it again to update.
+This clones the repo to `~/dev/setup` and adds the `setup` command. It installs nothing else. Run it again to update.
 
 ## Use it
 
 ```sh
-dotfiles install              # list the modules and choose
-dotfiles install git wezterm  # install modules completely: dependencies, software, and config
-dotfiles apply git            # copy the config files only
-dotfiles doctor               # show what's missing or differs from the repo
+setup install              # list the modules and choose
+setup install git wezterm  # install modules completely: dependencies, software, and config
+setup apply git            # copy the config files only
+setup doctor               # show what's missing or differs from the repo
 ```
 
 On macOS, `install` needs [Homebrew](https://brew.sh). Linux uses apt and snap, and Windows uses winget.
 
-Files that would be overwritten are first saved in `~/.dotfiles-backups/`. Settings for one machine go in files this repo never touches: `~/.bashrc.local`, `~/.gitconfig.local`, and `~/.ssh/config.local`.
+Files that would be overwritten are first saved in `~/.setup-backups/`. Settings for one machine go in files this repo never touches: `~/.bashrc.local`, `~/.gitconfig.local`, and `~/.ssh/config.local`.
 
 ## Modules
 

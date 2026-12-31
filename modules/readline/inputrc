@@ -1,4 +1,4 @@
-# dotfiles: managed file (~/.inputrc), deployed by `dotfiles.py apply`.
+# setup: managed file (~/.inputrc), deployed by `setup apply`.
 # Self-contained (no $include /etc/inputrc) so readline behaves the same on every OS.
 
 # UTF-8 input and output (Git Bash needs these explicitly).

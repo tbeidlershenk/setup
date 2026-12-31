@@ -1,7 +1,7 @@
-"""dotfiles.github_release: installs one binary from a project's latest GitHub release.
+"""setup.github_release: installs one binary from a project's latest GitHub release.
 
 For Linux software that apt doesn't carry. module.toml calls it as a [[software]] command:
-    python3 -m dotfiles.github_release <owner/repo> <binary> --x86_64 <glob> --aarch64 <glob>
+    python3 -m setup.github_release <owner/repo> <binary> --x86_64 <glob> --aarch64 <glob>
 
 The globs name the release asset (.tar.gz or .zip) for each CPU. The download must match the
 SHA-256 digest GitHub publishes for it, and only <binary> is extracted, to ~/.local/bin.
@@ -19,8 +19,8 @@ import zipfile
 from fnmatch import fnmatch
 from pathlib import Path
 
-from dotfiles.apply import resolve_dest, resolve_home
-from dotfiles.manifest import SCRIPTS_DEST
+from setup.apply import resolve_dest, resolve_home
+from setup.manifest import SCRIPTS_DEST
 
 ARCHES = {"x86_64": "x86_64", "amd64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}
 
@@ -78,7 +78,7 @@ def install(repo: str, binary: str, pattern: str, tag_prefix: str = "") -> Path:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="dotfiles.github_release")
+    parser = argparse.ArgumentParser(prog="setup.github_release")
     parser.add_argument("repo", help="GitHub owner/repo")
     parser.add_argument("binary", help="file to extract, also the command name")
     parser.add_argument("--x86_64", required=True, help="asset name glob for x86_64")

@@ -1,8 +1,8 @@
 import filecmp
 from pathlib import Path
 
-from dotfiles.apply import apply_modules
-from dotfiles.platform import current_os
+from setup.apply import apply_modules
+from setup.platform import current_os
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
 _OS = current_os()
@@ -73,7 +73,7 @@ def test_apply_wezterm_copies_dir_entry_fonts(fake_home):
 def test_apply_creates_parent_directories(fake_home, monkeypatch):
     # Home itself doesn't exist yet until apply creates destination parents.
     nested_home = fake_home / "nested" / "home"
-    monkeypatch.setenv("DOTFILES_HOME", str(nested_home))
+    monkeypatch.setenv("SETUP_HOME", str(nested_home))
     apply_modules(MODULES_DIR, ["vim"])
     dest = nested_home / ".vimrc"
     assert dest.is_file()
@@ -107,7 +107,7 @@ def test_apply_skips_identical_and_copies_differing(fake_home, monkeypatch):
     def fake_copy2(src, dst, *args, **kwargs):
         if Path(dst) == identical:
             raise OSError("[WinError 1224] user-mapped section open")
-        if ".dotfiles-backups" not in Path(dst).parts:
+        if ".setup-backups" not in Path(dst).parts:
             copied.append(Path(dst))
         return real_copy2(src, dst, *args, **kwargs)
 
@@ -119,7 +119,7 @@ def test_apply_skips_identical_and_copies_differing(fake_home, monkeypatch):
 
 
 def _backups(fake_home):
-    root = fake_home / ".dotfiles-backups"
+    root = fake_home / ".setup-backups"
     return sorted(p for p in root.rglob("*") if p.is_file())
 
 
@@ -135,13 +135,13 @@ def test_apply_backs_up_differing_file_every_time(fake_home, capsys):
     assert all(p.parts[-2:] == (".config", "starship.toml") for p in backups)
     assert str(backups[0]) in capsys.readouterr().out
     if _OS != "windows":
-        assert (fake_home / ".dotfiles-backups").stat().st_mode & 0o777 == 0o700
+        assert (fake_home / ".setup-backups").stat().st_mode & 0o777 == 0o700
 
 
 def test_apply_makes_no_backup_for_new_or_identical_files(fake_home):
     apply_modules(MODULES_DIR, ["vim"])
     apply_modules(MODULES_DIR, ["vim"])
-    assert not (fake_home / ".dotfiles-backups").exists()
+    assert not (fake_home / ".setup-backups").exists()
 
 
 def test_apply_backs_up_symlinked_contents_and_keeps_target(fake_home):

@@ -1,4 +1,4 @@
-# Status: dotfiles
+# Status: setup
 
 ## Current state
 M1-M7 are checked. M8 (bootstrap) is built and tested in CI from the checkout; its last check, fetching it with `curl`, needs the repo to be public. M9 (CI) covers the bootstrap too.

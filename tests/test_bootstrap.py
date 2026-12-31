@@ -24,7 +24,7 @@ def machine(tmp_path):
     for directory in (repo, home, tools):
         directory.mkdir()
     subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
-    (repo / "dotfiles.py").write_text("import sys\nprint('v1', sys.argv[1:])\n")
+    (repo / "main.py").write_text("import sys\nprint('v1', sys.argv[1:])\n")
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "v1")
     for tool in ("sh", "git", "uname", "basename", "grep", "mkdir", "cat", "chmod", "mv"):
@@ -36,7 +36,7 @@ def machine(tmp_path):
 
 def _bootstrap(machine, shell="/bin/zsh", **extra):
     repo, home, tools = machine
-    env = {"HOME": str(home), "PATH": str(tools), "SHELL": shell, "DOTFILES_REPO": str(repo), **extra}
+    env = {"HOME": str(home), "PATH": str(tools), "SHELL": shell, "SETUP_REPO": str(repo), **extra}
     return subprocess.run(
         [shutil.which("sh")], stdin=BOOTSTRAP.open(), env=env, capture_output=True, text=True
     )
@@ -50,8 +50,8 @@ def test_sets_up_a_working_command_and_nothing_else(machine):
     _, home, tools = machine
     result = _bootstrap(machine)
     assert result.returncode == 0, result.stderr
-    clone, launcher = home / "dev" / "dotfiles", home / ".local" / "bin" / "dotfiles"
-    assert set(_files(home)) == {clone / "dotfiles.py", launcher, home / ".zshrc"}
+    clone, launcher = home / "dev" / "setup", home / ".local" / "bin" / "setup"
+    assert set(_files(home)) == {clone / "main.py", launcher, home / ".zshrc"}
     ran = subprocess.run(
         [str(launcher), "install", "a b"], env={"PATH": str(tools)}, capture_output=True, text=True
     )
@@ -67,10 +67,10 @@ def test_running_again_updates_the_clone_and_nothing_else(machine):
     assert _files(home) == before
     assert before[home / ".zshrc"].startswith(b"# mine\n")
 
-    (repo / "dotfiles.py").write_text("print('v2')\n")
+    (repo / "main.py").write_text("print('v2')\n")
     _git(repo, "commit", "-qam", "v2")
     assert _bootstrap(machine).returncode == 0
-    assert "v2" in (home / "dev" / "dotfiles" / "dotfiles.py").read_text()
+    assert "v2" in (home / "dev" / "setup" / "main.py").read_text()
 
 
 def test_leaves_startup_files_alone_when_already_on_path(machine):
@@ -117,7 +117,7 @@ def test_missing_requirement_changes_nothing(machine, tool, message):
 
 def test_refuses_a_directory_that_is_not_a_clone(machine):
     _, home, _ = machine
-    (home / "dev" / "dotfiles").mkdir(parents=True)
+    (home / "dev" / "setup").mkdir(parents=True)
     result = _bootstrap(machine)
     assert result.returncode == 1
     assert "not a git clone" in result.stderr

@@ -1,9 +1,9 @@
-"""dotfiles.apt: installs apt packages on Ubuntu and Debian (including Raspberry Pi OS).
+"""setup.apt: installs apt packages on Ubuntu and Debian (including Raspberry Pi OS).
 
 module.toml calls it as a [[software]] command:
-    python3 -m dotfiles.apt <package> [<package> ...]
+    python3 -m setup.apt <package> [<package> ...]
 For a vendor's own repository, name it and say where it and its signing key are:
-    python3 -m dotfiles.apt <package> --repo <name> --uri <url> --key <url> --suite <s> --component <c>
+    python3 -m setup.apt <package> --repo <name> --uri <url> --key <url> --suite <s> --component <c>
 
 "{id}" (ubuntu or debian) and "{codename}" (e.g. noble) are filled in from /etc/os-release. The
 source and key go where Ansible's deb822_repository puts them for the same name, so a machine
@@ -17,7 +17,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from dotfiles.github_release import fetch
+from setup.github_release import fetch
 
 SOURCES_DIR = "/etc/apt/sources.list.d"
 KEYRINGS_DIR = "/etc/apt/keyrings"
@@ -51,7 +51,7 @@ def add_repo(name: str, uri: str, key_url: str, suite: str, component: str) -> N
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="dotfiles.apt")
+    parser = argparse.ArgumentParser(prog="setup.apt")
     parser.add_argument("packages", nargs="+")
     parser.add_argument("--repo", help="name for the vendor repository to add first")
     parser.add_argument("--uri")

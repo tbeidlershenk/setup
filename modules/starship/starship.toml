@@ -1,4 +1,4 @@
-# dotfiles: managed file (~/.config/starship.toml), deployed by `dotfiles.py apply`.
+# setup: managed file (~/.config/starship.toml), deployed by `setup apply`.
 # One prompt on every OS. Plain ASCII only (no icons or emoji), so it renders the same in any
 # font and any terminal. Every symbol Starship would otherwise default to a non-ASCII glyph
 # is set explicitly below.
@@ -8,12 +8,12 @@ add_newline = true
 command_timeout = 1000
 
 format = """
-${env_var.DOTFILES_USER}$hostname$directory$git_branch$git_state$git_status$python$cmd_duration
+${env_var.SETUP_USER}$hostname$directory$git_branch$git_state$git_status$python$cmd_duration
 $character"""
 
 # The real login name, always shown. Not $username: in an elevated shell on Windows, Starship
-# replaces the name with the word "Administrator". bashrc exports DOTFILES_USER on every OS.
-[env_var.DOTFILES_USER]
+# replaces the name with the word "Administrator". bashrc exports SETUP_USER on every OS.
+[env_var.SETUP_USER]
 format = "[$env_value]($style) "
 style = "bold yellow"
 
