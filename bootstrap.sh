@@ -62,12 +62,19 @@ add_to_path() {
     echo "Add $bin to your PATH, then open a new shell."
     return
   fi
+  # Already there, just not in this shell yet: from an earlier run, or the bash module's bashrc.
+  case "$rc" in
+    *bash*) set -- "$rc" "$HOME/.bashrc" ;;
+    *) set -- "$rc" ;;
+  esac
+  if grep -qsF '.local/bin' "$@"; then
+    echo "Open a new shell to use the dotfiles command."
+    return
+  fi
   # shellcheck disable=SC2016  # $HOME and $PATH are for the startup file to expand
   line='export PATH="$HOME/.local/bin:$PATH"  # added by the dotfiles bootstrap'
-  if ! grep -qsF "$line" "$rc"; then
-    printf '\n%s\n' "$line" >>"$rc"
-    echo "Added ~/.local/bin to PATH in $rc"
-  fi
+  printf '\n%s\n' "$line" >>"$rc"
+  echo "Added ~/.local/bin to PATH in $rc"
   echo "Open a new shell to use the dotfiles command."
 }
 

@@ -80,6 +80,15 @@ def test_leaves_startup_files_alone_when_already_on_path(machine):
     assert not (home / ".zshrc").exists()
 
 
+def test_leaves_the_bash_modules_startup_files_alone(machine):
+    _, home, _ = machine
+    module = BOOTSTRAP.parent / "modules" / "bash"
+    for name in ("bashrc", "bash_profile"):
+        shutil.copy(module / name, home / f".{name}")
+        assert _bootstrap(machine, shell="/bin/bash").returncode == 0
+        assert (home / f".{name}").read_bytes() == (module / name).read_bytes()
+
+
 def test_unknown_shell_gets_instructions(machine):
     result = _bootstrap(machine, shell="/usr/bin/fish")
     assert result.returncode == 0
