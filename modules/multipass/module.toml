@@ -1,7 +1,6 @@
 id = "multipass"
 description = "Multipass, for Ubuntu VMs"
 
-# `help` needs no permission to talk to the background service, unlike `version`.
 [[software]]
 name = "Multipass"
 check = "multipass help"

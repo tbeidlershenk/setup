@@ -1,17 +1,14 @@
 # Status: dotfiles
 
 ## Current state
-M1-M5 are checked; M6-M9 (more modules, secrets, bootstrap, CI) are planned in `PLAN.md` and not built.
+M1-M6 are checked. M7 (secrets and logins) and M8 (bootstrap, public repo) are planned in `PLAN.md` and not built. M9 (CI) is mostly built: it still needs to cover the bootstrap.
 
-M5, verified on Linux ARM64: `install <module ...>` sets up a module completely (its dependencies, software, and files), re-checks the result, and exits 1 if anything is incomplete. Files that would be overwritten are first saved under `~/.dotfiles-backups/`. With no names, `install` and `apply` list the modules and ask, instead of selecting everything.
+Thirteen modules: `bash`, `claude`, `docker`, `gh`, `git`, `multipass`, `readline`, `scripts`, `ssh`, `starship`, `vim`, `vscode`, `wezterm`. `install <module ...>` sets each up completely, on every OS, through apt/snap, brew, or winget.
 
-Ten modules: `bash`, `readline`, `vim`, `starship`, `wezterm`, `claude`, `git`, `ssh`, `vscode`, `scripts`. Until M6, some don't install their own program (`git`, `vim`, `ssh`, `claude`), and WezTerm and VS Code have no Linux install command, so installing them there reports "incomplete".
-
-Nothing has been run on real macOS or Windows yet, including M5's Homebrew and Windows registry PATH handling, which is only tested with mocks.
+GitHub Actions installs every module for real on each push, on clean Ubuntu 24.04 and Debian 13 containers, macOS, and Windows, then checks that `doctor` is clean and a second install changes nothing. Gaps are listed in `PLAN.md` under M9 and Risks & open questions. The user's own machines haven't been tried yet.
 
 ## Next steps
-- Start M6 once the user gives the go-ahead.
-- On a Mac and a Windows PC: pull, run `python3 dotfiles.py install scripts` (`py dotfiles.py install scripts` on Windows), open a new bash shell, and try `bw-backup --help`.
+- Start M7 once the user gives the go-ahead.
 
 ## History
 Session history lives in the git log, not in this file. For what happened and when:
