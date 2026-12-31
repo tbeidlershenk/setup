@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from setup.apply import apply_modules
 from setup.install import install_modules
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / "modules"
@@ -160,32 +161,36 @@ def test_install_detects_software_still_missing_after_a_successful_command(
     assert "incomplete: fake: FakeTool" in out
 
 
-def test_install_also_installs_dependencies_and_files_then_changes_nothing(
-    fake_home, monkeypatch, capsys
-):
+def test_install_includes_dependencies_but_touches_no_files(fake_home, monkeypatch, capsys):
     install_calls = []
+    monkeypatch.setattr("setup.install.shutil.which", lambda cmd, path: f"/bin/{cmd}")
     monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run(install_calls))
-    (fake_home / ".bashrc").write_text("mine\n")
-
     assert install_modules(MODULES_DIR, ["starship"]) is True
     out = capsys.readouterr().out
     assert "also installing dependencies: bash" in out
-    assert len(install_calls) == 1
-    assert (fake_home / ".config" / "starship.toml").is_file()
-    assert (fake_home / ".bash_profile").is_file()
-    [backup_dir] = (fake_home / ".setup-backups").iterdir()
-    assert (backup_dir / ".bashrc").read_text() == "mine\n"
-
-    assert install_modules(MODULES_DIR, ["starship"]) is True
-    assert "0 installed, 0 files written, 0 incomplete" in capsys.readouterr().out
-    assert len(install_calls) == 1
-    assert list((fake_home / ".setup-backups").iterdir()) == [backup_dir]
+    assert "setup apply bash starship" in out
+    assert len(install_calls) == 1  # the fake reports everything installed after the first
+    assert list(fake_home.iterdir()) == []
 
 
-def test_failed_software_does_not_stop_the_files(fake_home, monkeypatch):
-    monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run([], install_ok=False))
-    assert install_modules(MODULES_DIR, ["starship"]) is False
-    assert (fake_home / ".config" / "starship.toml").is_file()
+def test_apply_hint_only_names_modules_whose_config_is_not_in_place(fake_home, monkeypatch, capsys):
+    monkeypatch.setattr("setup.install.subprocess.run", _make_fake_run([], check_ok=True))
+    apply_modules(MODULES_DIR, ["bash"])
+    install_modules(MODULES_DIR, ["starship", "docker"])
+    assert "setup apply starship\n" in capsys.readouterr().out
+    apply_modules(MODULES_DIR, ["starship"])
+    capsys.readouterr()
+    install_modules(MODULES_DIR, ["starship"])
+    out = capsys.readouterr().out
+    assert "0 installed, 0 incomplete" in out and "setup apply" not in out
+
+
+def test_apply_runs_no_commands(fake_home, monkeypatch):
+    def fail(*args, **kwargs):
+        raise AssertionError("apply must not run anything")
+
+    monkeypatch.setattr("subprocess.Popen", fail)
+    apply_modules(MODULES_DIR)
 
 
 def test_missing_homebrew_prints_how_to_install_it(fake_home, tmp_path, monkeypatch, capsys):

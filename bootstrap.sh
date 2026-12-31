@@ -114,7 +114,7 @@ main() {
 
   write_launcher
   add_to_path
-  echo "Then run: setup install"
+  echo "Then run: setup install (software) and setup apply (config)"
 }
 
 # Last line, so a download cut short runs nothing.

@@ -88,9 +88,12 @@ def setup(subcommand: str) -> str:
 
 
 setup("install")
+setup("apply")
 setup("doctor")
-if "0 installed, 0 files written, 0 incomplete" not in setup("install"):
+if "0 installed, 0 incomplete" not in setup("install"):
     sys.exit("FAILED: the second install changed something")
+if "0 files written" not in setup("apply").splitlines():
+    sys.exit("FAILED: the second apply changed something")
 setup("remove")
 if "0 files removed, 0 failed" not in setup("remove"):
     sys.exit("FAILED: the first remove left files behind")

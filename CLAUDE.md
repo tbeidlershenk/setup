@@ -1,6 +1,6 @@
 # setup
 
-A generic, copy-not-symlink provisioner for command-line tools and their config: `install` sets up modules completely (dependencies, software, files), `apply` deploys only the config files, `remove` deletes them (keeping the software), `doctor` reports what's missing or drifted — all driven by a per-module `module.toml` manifest, identical across macOS, Ubuntu/Linux, and Windows.
+A generic, copy-not-symlink provisioner for command-line tools and their config: `install` installs modules' software and dependencies, `apply` deploys their config files (neither ever does the other's job), `remove` deletes them (keeping the software), `doctor` reports what's missing or drifted — all driven by a per-module `module.toml` manifest, identical across macOS, Ubuntu/Linux, and Windows.
 
 ## Stack
 Python 3.11+, stdlib only (`argparse`, `tomllib`, `shutil`, `pathlib`, `subprocess`). `uv` for environment management; `pytest` is the only dev dependency.

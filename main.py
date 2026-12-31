@@ -22,11 +22,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="setup")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    apply_parser = subparsers.add_parser("apply", help="copy module files to their destinations")
+    apply_parser = subparsers.add_parser(
+        "apply", help="copy modules' config files into place, installing nothing"
+    )
     apply_parser.add_argument("modules", nargs="*", help="module names to apply (default: ask)")
 
     install_parser = subparsers.add_parser(
-        "install", help="install modules completely: dependencies, software, and files"
+        "install", help="install modules' software and dependencies, leaving config alone"
     )
     install_parser.add_argument("modules", nargs="*", help="module names to install (default: ask)")
 

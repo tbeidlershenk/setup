@@ -45,9 +45,9 @@ def test_apply_omits_path_hint_when_on_path(fake_home, monkeypatch, capsys):
     assert "PATH" not in out
 
 
-def test_apply_without_scripts_prints_nothing(fake_home, capsys):
+def test_apply_without_scripts_does_not_mention_them(fake_home, capsys):
     apply_modules(MODULES_DIR, ["vim"])
-    assert capsys.readouterr().out == ""
+    assert capsys.readouterr().out.splitlines()[0] == "1 files written"
 
 
 def test_doctor_reports_changed_script_as_drift(fake_home, capsys):

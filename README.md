@@ -1,6 +1,6 @@
 # setup
 
-Sets up the command-line tools I use, with their config, on any macOS, Linux (Ubuntu, Debian, Raspberry Pi OS), or Windows machine. Pick modules by name; each one brings its software, settings, and dependencies.
+Sets up the command-line tools I use, with their config, on any macOS, Linux (Ubuntu, Debian, Raspberry Pi OS), or Windows machine. Pick modules by name, then install their software, copy their config, or both.
 
 ## Set up a machine
 
@@ -23,14 +23,15 @@ This clones the repo to `~/dev/setup` and adds the `setup` command. It installs 
 ## Use it
 
 ```sh
-setup install              # list the modules and choose
-setup install git wezterm  # install modules completely: dependencies, software, and config
-setup apply git            # copy the config files only
+setup install git wezterm  # install the software, and anything it depends on
+setup apply git wezterm    # copy the config files into place
 setup remove git           # delete the config files, but keep the software
 setup doctor               # show what's missing or differs from the repo
 ```
 
-`install` leaves software that is already there alone, however it was installed: it never upgrades or replaces it. On a machine where software must come from somewhere else, use `apply`, which never installs anything.
+`install` never touches config, and `apply` never installs anything. Without module names, each command but `doctor` lists the modules and asks.
+
+`install` leaves software that is already there alone, however it was installed: it never upgrades or replaces it.
 
 On macOS, `install` needs [Homebrew](https://brew.sh). Linux uses apt and snap, and Windows uses winget.
 

@@ -4,7 +4,7 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
-from setup.manifest import SCRIPTS_DEST, Module, ScriptEntry, load_modules, resolved_files
+from setup.manifest import SCRIPTS_DEST, ScriptEntry, load_modules, resolved_files
 
 BACKUPS_DIR = ".setup-backups"  # under home; one timestamped directory per run
 
@@ -45,18 +45,14 @@ def back_up(dest: Path, home: Path, backup_dir: Path) -> None:
 
 
 def apply_modules(modules_dir: Path, names: list[str] | None = None) -> None:
-    apply_files(load_modules(modules_dir, names))
-
-
-def apply_files(modules: list[Module]) -> int:
-    """Copy the modules' files into place, backing up any existing file whose contents differ.
-    Returns how many files were written.
+    """Copy the named modules' files into place, backing up any existing file whose contents
+    differ. Never installs software; that is `install`.
     """
     home = resolve_home()
     backup_dir = new_backup_dir(home)
     written = 0
     scripts = []
-    for module in modules:
+    for module in load_modules(modules_dir, names):
         for file_entry in resolved_files(module):
             dest_path = resolve_dest(file_entry.dest, home)
             dest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -80,7 +76,9 @@ def apply_files(modules: list[Module]) -> int:
         scripts += module.scripts
     if scripts:
         print_scripts(scripts, home)
-    return written
+    print(f"{written} files written")
+    if written:
+        print("Open a new shell to pick up the changes.")
 
 
 def print_scripts(scripts: list[ScriptEntry], home: Path) -> None:

@@ -19,7 +19,7 @@ Configuration for the terminal, editor, shell, git, and ssh is currently copy-pa
 ## Scope
 ### Goals
 - A generic module system: one manifest format (`module.toml`) that declares files to copy (optionally with per-OS source and/or destination) and software the module needs (checked and, where possible, installed per-OS).
-- Three CLI commands: `apply` (copy files), `install` (install modules completely: dependencies, software, files), `doctor` (report file drift + software status, with manual-install pointers for anything unavailable).
+- Three CLI commands: `apply` (copy files), `install` (install modules' software and dependencies), `doctor` (report file drift + software status, with manual-install pointers for anything unavailable).
 - Modules for all nine dot-directories the user asked for: wezterm (+ bundled Geist Mono font, merged in from `terminal-kit`), bash, readline, starship, `.claude` (global settings), `.vscode` (user settings/keybindings), `.ssh` (shareable config only), `.gitconfig` (+ fixing credential caching per OS), `.vim`.
 - A standard, declarative way to express "this needs software X" once per module, resolved to the right command on brew/winget/apt (or a manual pointer) — this *is* the "package manager standardization" the user asked about; it does not need its own module.
 - A convention for machine-specific differences that doesn't require installer code: text configs the target app itself parses (bash, ssh, git) get an `include`/`source` line baked into the tracked file, pointing at an untracked sibling (`~/.bashrc.local`, `~/.ssh/config.local`, `~/.gitconfig.local`) that `apply` never touches. `.claude/settings.json` uses Claude Code's own native `settings.local.json`.
@@ -124,7 +124,7 @@ Each is copied to `~/.local/bin/<name>` (put on PATH by the `bash` module) and m
 
 **`doctor [module...]`**: for every resolved file, reports `ok` (bytes match the repo), `drift` (destination exists and differs — shown so you can look before the next `apply` replaces it), or `missing`. For every `[[software]]` entry, runs `check`; reports `installed` or `missing`, and for `missing` always prints the manual pointer alongside whatever OS install command would be used, so it's useful even on a machine where `install` isn't allowed to run anything.
 
-**`install [module...]`** resolves `depends`, then for every `[[software]]` entry runs `check` and, if missing, that OS's install command, and re-runs `check` to confirm. It then copies the modules' files as `apply` does. Software with no command for this OS (prints `manual_url`), with its `requires` command missing from `PATH`, or that fails to install is reported as incomplete; the rest still goes ahead, and the exit code is 1. Checks run with `~/.local/bin`, Homebrew, and the Windows registry's PATH included, so new software is found without a new shell.
+**`install [module...]`** resolves `depends`, then for every `[[software]]` entry runs `check` and, if missing, that OS's install command, and re-runs `check` to confirm. It never touches config files: if any aren't in place, it prints the `apply` command to run. Software with no command for this OS (prints `manual_url`), with its `requires` command missing from `PATH`, or that fails to install is reported as incomplete; the rest still goes ahead, and the exit code is 1. Checks run with `~/.local/bin`, Homebrew, and the Windows registry's PATH included, so new software is found without a new shell.
 
 **`remove [module...]`** backs up and then deletes the named modules' files, whether or not they were edited. It leaves software, logins, untracked `*.local` files, and the modules they depend on alone. With no names, it asks.
 
@@ -146,7 +146,7 @@ Each is copied to `~/.local/bin/<name>` (put on PATH by the `bash` module) and m
 2. `manifest.py` loads every `modules/*/module.toml` (or just the named ones), and for each `[[files]]`/`[[dirs]]`/`[[software]]` entry resolves the current-OS value: a per-OS table (`src.macos`, `dest.windows`, ...) wins when present, otherwise the plain key is used.
 3. `apply`: for each resolved file, create destination parent directories, back up a differing existing file, and copy bytes from the repo (`shutil.copy2`) — no merge.
 4. `doctor`: for each resolved file, compare destination bytes to source bytes → `ok` / `drift` / `missing`. For each resolved software entry, run its `check` command and classify `installed`/`missing`.
-5. `install`: order the modules dependencies-first, install and re-check missing software, then do step 3 for all of them.
+5. `install`: order the modules dependencies-first, install and re-check missing software, then offer sign-ins.
 
 ## Output
 `apply` lists the scripts it deployed under `Scripts on this machine (~/.local/bin):`, with a hint if that directory isn't on the current PATH; it prints one line per file it backs up, and otherwise nothing for modules without scripts.
@@ -278,3 +278,4 @@ Two different axes, two different mechanisms:
 - 2026-12-31: On Windows, `bootstrap.sh` run in Git Bash hands over to `bootstrap.ps1`, so both one-liners set up every Windows shell.
 - 2026-12-31: Merged `readline` into `bash` (user decision): nobody wants one without the other.
 - 2026-12-31: `winget install` runs with `--no-upgrade`. Without it, winget upgrades a program that is already installed, which could change software a work machine manages itself whenever our `check` can't see it.
+- 2026-12-31: `install` and `apply` are strictly separate (user decision, reversing M5): `install` only installs software, `apply` only copies config. The extra step is wanted. It also makes `apply` safe where software must come from elsewhere.

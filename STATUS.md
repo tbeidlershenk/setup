@@ -3,7 +3,7 @@
 ## Current state
 All milestones (M1-M9) are checked. The repo is public, and the README's one-liner was run for real in clean Ubuntu and Debian containers. The PowerShell one is tested in CI from the checkout, not yet fetched with `irm`.
 
-Twelve modules: `bash`, `claude`, `docker`, `gh`, `git`, `multipass`, `scripts`, `ssh`, `starship`, `vim`, `vscode`, `wezterm`. `install <module ...>` sets each up completely, on every OS, through apt/snap, brew, or winget.
+Twelve modules: `bash`, `claude`, `docker`, `gh`, `git`, `multipass`, `scripts`, `ssh`, `starship`, `vim`, `vscode`, `wezterm`. `install <module ...>` installs their software on every OS through apt/snap, brew, or winget; `apply <module ...>` copies their config; `remove` deletes it. `install` and `apply` never do each other's job.
 
 `install gh` offers to run `gh auth login`, and git then uses that login for GitHub. A complete sign-in through the prompt hasn't been done yet, only up to the device code.
 
