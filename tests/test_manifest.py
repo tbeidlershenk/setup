@@ -25,11 +25,11 @@ def test_resolve_for_os_table_picks_current_os():
     assert resolve_for_os(value, os_name="windows") == "win-value"
 
 
-def test_load_module_bash_has_two_files():
+def test_load_module_bash_files():
     module = load_module(MODULES_DIR / "bash")
     assert module.name == "bash"
     dests = {f.dest for f in module.files}
-    assert dests == {"~/.bashrc", "~/.bash_profile"}
+    assert dests == {"~/.bashrc", "~/.bash_profile", "~/.inputrc"}
     for f in module.files:
         assert f.src.is_file()
 

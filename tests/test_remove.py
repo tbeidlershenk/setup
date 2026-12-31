@@ -15,7 +15,7 @@ def _files(home):
 def test_remove_backs_up_everything_it_deletes_and_nothing_else_changes(fake_home, capsys):
     apply_modules(MODULES_DIR, ["bash", "starship", "wezterm"])
     (fake_home / ".bashrc.local").write_text("mine\n")
-    (fake_home / ".config" / "starship.toml").write_text("edited by hand\n")
+    (fake_home / ".config" / "starship.toml").write_bytes(b"edited by hand\n")
     before = _files(fake_home)
 
     assert remove_modules(MODULES_DIR, ["starship", "wezterm"]) is True
