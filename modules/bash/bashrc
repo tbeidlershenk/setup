@@ -113,7 +113,7 @@ DOTFILES_USER="${USER:-${USERNAME:-}}"
 [ -n "$DOTFILES_USER" ] || DOTFILES_USER="$(id -un 2>/dev/null)"
 export DOTFILES_USER
 
-# Starship when installed (`uv run dotfiles.py doctor` prints the install command);
+# Starship when installed (`dotfiles install starship`);
 # otherwise a plain prompt so the shell still starts cleanly.
 if command -v starship >/dev/null 2>&1; then
   eval "$(starship init bash)"

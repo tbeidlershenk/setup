@@ -42,7 +42,7 @@ Configuration for the terminal, editor, shell, git, and ssh is currently copy-pa
 None. Everything is local file copying and local OS package managers (brew/winget/apt) or printed manual-install URLs. No API keys, no caching needed. The only network calls the tool makes itself are `github_release.py`'s, to GitHub's public releases API and downloads.
 
 ## Runtime & environments
-Runs on demand only, invoked by the user from a terminal: `uv run dotfiles.py apply|install|doctor [module ...]`. Targets, per the user's machine list:
+Runs on demand only, invoked by the user from a terminal: `dotfiles apply|install|doctor [module ...]`. Targets, per the user's machine list:
 - Ubuntu 24.04 LTS home server → `linux` branch (apt, or manual pointer).
 - Personal M1 MacBook → `macos` branch (brew).
 - Two Windows PCs → `windows` branch (winget).
@@ -134,7 +134,7 @@ Each is copied to `~/.local/bin/<name>` (put on PATH by the `bash` module) and m
 - Everything else (OS-level, not machine-level, variance: git's `autocrlf`/`credential.helper`, ssh's `UseKeychain`, vscode's settings destination) is handled by the manifest's per-OS `src`/`dest` tables above.
 
 ## Interface
-`uv run --directory projects/dotfiles dotfiles.py <apply|install|doctor> [module ...]`. With no module names, `doctor` checks all modules; `apply` and `install` list them and ask. Example invocations:
+`dotfiles <apply|install|doctor> [module ...]`, the launcher written by the bootstrap scripts. With no module names, `doctor` checks all modules; `apply` and `install` list them and ask. Example invocations:
 - `dotfiles.py doctor` — report file drift and software status for every module.
 - `dotfiles.py apply git ssh` — copy only the `git` and `ssh` modules' files to their real destinations.
 - `dotfiles.py install starship` — install Starship, its config, and the `bash` module it depends on.
@@ -206,7 +206,7 @@ Two different axes, two different mechanisms:
   - Deliverable: `bootstrap.sh` (macOS/Linux) and `bootstrap.ps1` (Windows). Each clones the repo to `~/dev/dotfiles` (or fast-forwards an existing clone), writes a small `dotfiles` launcher to `~/.local/bin` that runs that clone's `dotfiles.py` with the first Python 3.11+ found, and puts `~/.local/bin` on PATH if it isn't already (shell startup file for bash and zsh; user PATH on Windows, where the launcher works from PowerShell, cmd, and Git Bash). It then prints the next command to run. It installs no software and applies no modules: if git or Python 3.11+ is missing, it stops and prints the command to install it. A short `README.md` gives the one-liners, commands, and module list. Audit the full git history with a secret scanner; the user then makes the repo public.
   - Verify: on a fresh Multipass VM, `curl -fsSL https://raw.githubusercontent.com/tbeidlershenk/dotfiles/main/bootstrap.sh | bash` changes only the clone, the launcher, and PATH; in a new shell, `dotfiles install bash git vim` succeeds and `dotfiles doctor bash git vim` is clean; running the bootstrap again changes nothing.
 - [ ] M9: Clean-machine CI
-  - Deliverable: `.github/workflows/test.yml` runs `pytest` on all three OSes and `tests/verify_install.py` (install, doctor, install again) on clean Ubuntu 24.04 and Debian 13 containers (Debian stands in for Raspberry Pi OS), macOS, and Windows. Built early, with M6. Remaining: run the bootstrap (M8) there too. Not covered: Multipass on macOS, whose installer refuses to run on GitHub's virtual Macs, and forge's `docker` role after ours.
+  - Deliverable: `.github/workflows/test.yml` runs `pytest` on all three OSes and `tests/verify_install.py` (install, doctor, install again) on clean Ubuntu 24.04 and Debian 13 containers (Debian stands in for Raspberry Pi OS), macOS, and Windows. Built early, with M6; runs the bootstrap (M8) twice first, from the commit under test. Not covered: Multipass on macOS, whose installer refuses to run on GitHub's virtual Macs, and forge's `docker` role after ours.
   - Verify: the workflow passes on all four, with the second run changing nothing.
 
 ## Risks & open questions
@@ -269,3 +269,5 @@ Two different axes, two different mechanisms:
 - 2026-12-31 (M6): After a successful install command, `install` retries `check` for up to 30 seconds, because Multipass isn't usable until its service has started; if it still fails, the check's output is shown.
 - 2026-12-31 (M7): Shrunk from a general secrets feature to the GitHub login (user decision). No module has a secret to prompt for: `gh` and Claude Code sign in themselves, and access to forge is not something every machine with `ssh` needs. `bw-ssh-key` in `scripts` stays the way to fetch that key.
 - 2026-12-31 (M7): The git configs' GitHub helper must start with `!gh`: that is how `gh auth login` recognizes itself and skips writing to `~/.gitconfig`.
+- 2026-12-31 (M8): `dotfiles.py` has no `#!` line. Windows' `py` launcher obeys it, so the old `uv` one broke `py dotfiles.py` on machines without `uv`.
+- 2026-12-31 (M8): A gitleaks scan of all history found only the fake key in `tests/test_bw_ssh_key.py`.

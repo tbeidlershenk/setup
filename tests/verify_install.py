@@ -13,12 +13,13 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = os.name == "nt"
+SHELL = "/bin/zsh" if sys.platform == "darwin" else "/bin/bash"
 BIN = Path.home() / ".local" / "bin"
 modules = sys.argv[1:] or sorted(p.parent.name for p in ROOT.glob("modules/*/module.toml"))
 
 
-def run(title: str, command: list[str], **kwargs) -> str:
-    """Run a command, showing its output; exit if it fails."""
+def run(title: str, command: list[str], expect: int = 0, **kwargs) -> str:
+    """Run a command, showing its output; exit unless it returns the expected code."""
     print(f"\n=== {title}", flush=True)
     process = subprocess.Popen(
         command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", **kwargs
@@ -27,17 +28,19 @@ def run(title: str, command: list[str], **kwargs) -> str:
     for line in process.stdout:
         print(line, end="", flush=True)
         lines.append(line)
-    if process.wait() != 0:
+    if process.wait() != expect:
         sys.exit(f"FAILED: {title} exited {process.returncode}")
     return "".join(lines)
 
 
 def bootstrap(title: str) -> str:
     """Run the bootstrap the way the README does, but from this checkout."""
-    env = {**os.environ, "DOTFILES_REPO": str(ROOT)}
+    # CI machines may have ~/.local/bin on PATH already; a new machine doesn't.
+    path = os.pathsep.join(p for p in os.environ["PATH"].split(os.pathsep) if Path(p) != BIN)
+    env = {**os.environ, "PATH": path, "SHELL": SHELL, "DOTFILES_REPO": str(ROOT)}
     if WINDOWS:
         # powershell is Windows' built-in 5.1, the oldest version supported.
-        script = f"Get-Content -Raw '{ROOT / 'bootstrap.ps1'}' | Invoke-Expression; dotfiles --help"
+        script = f"Get-Content -Raw '{ROOT / 'bootstrap.ps1'}' | Invoke-Expression; dotfiles --help; exit $LASTEXITCODE"
         return run(title, ["powershell", "-NoProfile", "-Command", "$ErrorActionPreference='Stop'; " + script], env=env)
     with open(ROOT / "bootstrap.sh") as script:
         return run(title, ["bash"], stdin=script, env=env)
@@ -57,7 +60,7 @@ def new_shell_command() -> list[str]:
         return [str(BIN / "dotfiles.cmd")]
     clean_path = "/usr/local/bin:/usr/bin:/bin"
     env = {**os.environ, "PATH": clean_path}
-    run("dotfiles in a new shell", ["bash", "-lic", "command -v dotfiles"], env=env)
+    run("dotfiles in a new shell", [SHELL, "-lic", "command -v dotfiles"], env=env)
     return [str(BIN / "dotfiles")]
 
 
@@ -65,6 +68,9 @@ bootstrap("bootstrap")
 command = new_shell_command()
 if "Added" in bootstrap("bootstrap again"):
     sys.exit("FAILED: the second bootstrap changed PATH again")
+
+
+run("a failure is reported", [*command, "install", "no-such-module"], expect=1)
 
 
 def dotfiles(subcommand: str) -> str:

@@ -1,7 +1,7 @@
 # Status: dotfiles
 
 ## Current state
-M1-M7 are checked. M8 (bootstrap, public repo) is planned in `PLAN.md` and not built. M9 (CI) is mostly built: it still needs to cover the bootstrap.
+M1-M7 are checked. M8 (bootstrap) is built and tested in CI from the checkout; its last check, fetching it with `curl`, needs the repo to be public. M9 (CI) covers the bootstrap too.
 
 Thirteen modules: `bash`, `claude`, `docker`, `gh`, `git`, `multipass`, `readline`, `scripts`, `ssh`, `starship`, `vim`, `vscode`, `wezterm`. `install <module ...>` sets each up completely, on every OS, through apt/snap, brew, or winget.
 
@@ -10,7 +10,7 @@ Thirteen modules: `bash`, `claude`, `docker`, `gh`, `git`, `multipass`, `readlin
 GitHub Actions installs every module for real on each push, on clean Ubuntu 24.04 and Debian 13 containers, macOS, and Windows, then checks that `doctor` is clean and a second install changes nothing. Gaps are listed in `PLAN.md` under M9 and Risks & open questions. The user's own machines haven't been tried yet.
 
 ## Next steps
-- Start M8 once the user gives the go-ahead.
+- The user makes the repo public. Then run the README's one-liner on a clean machine, and check off M8 and M9.
 
 ## History
 Session history lives in the git log, not in this file. For what happened and when:

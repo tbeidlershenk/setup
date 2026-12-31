@@ -49,7 +49,7 @@ function M.apply(config)
     if bash then
       config.default_prog = { bash, '-li' }
     else
-      wezterm.log_warn('dotfiles: Git Bash not found; run `uv run dotfiles.py doctor`')
+      wezterm.log_warn('dotfiles: Git Bash not found; run `dotfiles install bash`')
     end
   else
     config.default_prog = { first_existing(M.unix_bash_candidates()) or 'bash', '-l' }

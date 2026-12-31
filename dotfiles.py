@@ -1,13 +1,9 @@
-#!/usr/bin/env -S uv run --script
-# Not `env python3`: on Windows that resolves to the Microsoft Store alias stub ("Python was
-# not found"). The py launcher ignores this line and uses the installed Python instead.
-# /// script
-# requires-python = ">=3.11"
-# ///
-"""dotfiles: CLI entry point.
+"""dotfiles: CLI entry point, run by the launcher that the bootstrap scripts write.
 
-Usage: dotfiles.py <apply|install|doctor> [module ...]
+Usage: dotfiles <apply|install|doctor> [module ...]
 With no module names, apply and install ask which ones; doctor checks all of them.
+
+No #! line: Windows' py launcher obeys it, and no single one works on every machine.
 """
 import argparse
 import sys

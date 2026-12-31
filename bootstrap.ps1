@@ -45,14 +45,15 @@ function Install-DotfilesCommand {
     $cmd = @"
 @echo off
 rem Written by the dotfiles bootstrap. Runs the clone with the first Python 3.11+ found.
+setlocal
 for %%p in (py python python3) do (
-  %%p -c "import sys; sys.exit(not sys.version_info[:2] >= (3, 11))" >nul 2>&1 && (
-    %%p "$script" %*
-    exit /b
-  )
+  %%p -c "import sys; sys.exit(not sys.version_info[:2] >= (3, 11))" >nul 2>&1 && set "PY=%%p" && goto run
 )
 echo Error: Python 3.11 or newer not found on PATH. 1>&2
 exit /b 127
+:run
+%PY% "$script" %*
+exit /b %errorlevel%
 "@
     Set-Content -Path (Join-Path $bin 'dotfiles.cmd') -Value $cmd -Encoding Oem
     # For Git Bash.
